@@ -43,6 +43,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private fun executeCloudCall(call: MethodCall): Any? = when (call.method) {
+                "releaseCloudFolder" -> releaseCloudFolder(requiredString(call, "treeUri"))
                 "listCloudDocuments" -> listCloudDocuments(
                     requiredString(call, "treeUri"),
                     requiredString(call, "documentId"),
@@ -79,6 +80,18 @@ class MainActivity : AudioServiceActivity() {
                 )
                 else -> throw IllegalArgumentException("Unsupported cloud storage method: ${call.method}")
             }
+
+    private fun releaseCloudFolder(treeUriString: String): Boolean {
+        val uri = Uri.parse(treeUriString)
+        val permission = contentResolver.persistedUriPermissions
+            .firstOrNull { it.uri == uri }
+            ?: return true
+        var flags = 0
+        if (permission.isReadPermission) flags = flags or Intent.FLAG_GRANT_READ_URI_PERMISSION
+        if (permission.isWritePermission) flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        if (flags != 0) contentResolver.releasePersistableUriPermission(uri, flags)
+        return true
+    }
 
     private fun pickCloudFolder(result: MethodChannel.Result) {
         if (pendingFolderResult != null) {

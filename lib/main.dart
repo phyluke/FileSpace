@@ -210,6 +210,28 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
           privateKey: request['privateKey']?.toString() ?? '');
         if (mounted) setState(() => _endpointConfigs[config['id'] as String] = config);
         return space;
+      case 'removeEndpoint':
+        final id = request['endpointId']?.toString() ?? '';
+        if (id.isEmpty || id.startsWith('local-')) {
+          throw ArgumentError('Only added network storage connections can be removed.');
+        }
+        if (_previewEndpointId == id) await _closeImagePreview();
+        final provider = _remoteProviders.remove(id);
+        await provider?.disconnect();
+        await _secureStorage.delete(key: 'filespace.remote.$id');
+        await _secureStorage.delete(key: 'filespace.sftp-hostkey.$id');
+        final endpoint = request['endpoint'];
+        if (endpoint is Map && endpoint['protocol'] == 'CLOUD') {
+          final cloudProvider = AndroidSafStorageProvider(
+            id: id,
+            label: endpoint['name']?.toString() ?? id,
+            treeUri: endpoint['treeUri']?.toString() ?? '',
+            rootDocumentId: endpoint['rootDocumentId']?.toString() ?? '',
+          );
+          await cloudProvider.releasePersistablePermission();
+        }
+        _endpointConfigs.remove(id);
+        return {'removed': true};
       case 'listSmbShares':
         final config = Map<String, dynamic>.from(request['config'] as Map);
         return (await _findSmbShares(

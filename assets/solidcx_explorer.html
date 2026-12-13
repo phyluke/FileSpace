@@ -1043,6 +1043,27 @@
       border-color: var(--border-strong);
     }
 
+    .remove-storage-btn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(239, 83, 80, 0.28);
+      border-radius: 9px;
+      background: rgba(239, 83, 80, 0.08);
+      color: #f28b82;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .remove-storage-btn:hover,
+    .remove-storage-btn:focus-visible {
+      background: rgba(239, 83, 80, 0.18);
+      border-color: rgba(239, 83, 80, 0.55);
+      color: #ffb4ab;
+      outline: none;
+    }
+
     .ep-progress-wrap {
       cursor: pointer;
     }
@@ -3718,7 +3739,13 @@
               </div>
               <div class="ep-badges">
                 <span class="proto-tag" style="${ep.badgeStyle}">${ep.protocol}</span>
-                ${ep.category === 'NETWORK' ? `<button type="button" class="gear-btn" data-edit-ep="${ep.id}" title="Edit NAS Auth & Advanced Options">⚙</button>` : ''}
+                ${ep.category === 'NETWORK' ? `
+                  <button type="button" class="gear-btn" data-edit-ep="${escapeHtml(ep.id)}" title="Edit connection settings" aria-label="Edit ${escapeHtml(ep.name)} settings">⚙</button>
+                  <button type="button" class="remove-storage-btn" data-remove-ep="${escapeHtml(ep.id)}" title="Remove saved connection" aria-label="Remove ${escapeHtml(ep.name)}">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                    </svg>
+                  </button>` : ''}
               </div>
             </div>
 
@@ -3753,6 +3780,53 @@
           openConnectionModal(btn.getAttribute('data-edit-ep'));
         });
       });
+
+      grid.querySelectorAll('[data-remove-ep]').forEach(btn => {
+        btn.addEventListener('click', event => {
+          event.stopPropagation();
+          removeStorageEndpoint(btn.getAttribute('data-remove-ep'));
+        });
+      });
+    }
+
+    async function removeStorageEndpoint(endpointId) {
+      const endpoint = storageEndpoints.find(item => item.id === endpointId);
+      if (!endpoint || endpoint.category !== 'NETWORK') return;
+      const confirmed = await showConfirmModal(
+        `Remove “${endpoint.name}” from FileSpace? This removes the saved connection and its credentials from this device. Files stored on the remote location will not be deleted.`,
+        { title: 'Remove saved storage?', confirmLabel: 'Remove' }
+      );
+      if (!confirmed) return;
+
+      try {
+        await nativeStorageCall('removeEndpoint', {
+          endpointId,
+          ...nativeEndpointPayload(endpoint)
+        });
+        storageEndpoints.splice(storageEndpoints.indexOf(endpoint), 1);
+        localStorage.setItem('filespace.remote-endpoints', JSON.stringify(
+          storageEndpoints.filter(item => item.category === 'NETWORK')
+        ));
+        panes.forEach(pane => {
+          if (pane.endpointId === endpointId) {
+            pane.endpointId = 'local-internal';
+            pane.pathStack = [];
+            pane.selectedIds.clear();
+          }
+        });
+        if (overviewBrowser.open && overviewBrowser.endpointId === endpointId) {
+          closeOverviewStorageFolder();
+        }
+        if (selectedRingSlide === endpointId) selectedRingSlide = 'all';
+        if (selectedTopoNodeId === endpointId) selectedTopoNodeId = null;
+        updateStorageRing();
+        renderOverviewEndpoints();
+        renderExplorerPanes();
+        renderTopologyGraph();
+        showToast(`${endpoint.name} removed. Remote files were not deleted.`);
+      } catch (error) {
+        showNativeError(error);
+      }
     }
 
     // =========================================================================
@@ -4832,7 +4906,9 @@
       document.getElementById('confirm-message').textContent = message;
       const acceptButton = document.getElementById('btn-accept-confirm');
       acceptButton.textContent = confirmLabel;
-      acceptButton.className = confirmLabel === 'Delete' ? 'tool-btn danger' : 'tool-btn primary-cyan';
+      acceptButton.className = ['Delete', 'Remove'].includes(confirmLabel)
+        ? 'tool-btn danger'
+        : 'tool-btn primary-cyan';
       document.getElementById('confirm-modal').classList.add('open');
       document.getElementById('btn-cancel-confirm').focus();
       return new Promise(resolve => { confirmModalResolver = resolve; });

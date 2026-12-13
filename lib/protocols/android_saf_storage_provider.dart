@@ -37,6 +37,10 @@ class AndroidSafStorageProvider implements StorageProvider {
     return selected.map((key, value) => MapEntry(key, value.toString()));
   }
 
+  Future<void> releasePersistablePermission() async {
+    await _channel.invokeMethod<void>('releaseCloudFolder', {'treeUri': treeUri});
+  }
+
   String _documentId(String path) {
     final normalized = path.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
     if (normalized.isEmpty) return rootDocumentId;
