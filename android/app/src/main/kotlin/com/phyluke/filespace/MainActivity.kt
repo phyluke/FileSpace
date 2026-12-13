@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
 import android.provider.DocumentsContract
 import android.webkit.MimeTypeMap
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -23,6 +24,19 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "filespace/platform_info")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "getAndroidApiInfo") {
+                    result.success(
+                        mapOf(
+                            "deviceSdk" to Build.VERSION.SDK_INT,
+                            "targetSdk" to applicationInfo.targetSdkVersion,
+                        ),
+                    )
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 if (call.method == "pickCloudFolder") {

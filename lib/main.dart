@@ -34,6 +34,7 @@ import 'screens/reference_webview_screen.dart';
 
 const _appBackground = Color(0xFF12151C);
 const _heroCyan = Color(0xFF00ACC1);
+const _platformInfoChannel = MethodChannel('filespace/platform_info');
 
 const _systemUiStyle = SystemUiOverlayStyle(
   statusBarColor: _heroCyan,
@@ -686,6 +687,13 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
 
   Future<bool> _ensureLocalNetworkAccess() async {
     if (!Platform.isAndroid) return false;
+    final apiInfo = await _platformInfoChannel.invokeMapMethod<String, dynamic>(
+      'getAndroidApiInfo',
+    );
+    final deviceSdk = (apiInfo?['deviceSdk'] as num?)?.toInt() ?? 0;
+    final targetSdk = (apiInfo?['targetSdk'] as num?)?.toInt() ?? 0;
+    if (deviceSdk < 37 || targetSdk < 37) return true;
+
     final permission = Permission.accessLocalNetwork;
     if (await permission.isGranted) return true;
     final result = await permission.request();
