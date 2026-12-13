@@ -15,7 +15,11 @@ val hasReleaseSigning = releaseKeystoreFile.exists() &&
 
 android {
     namespace = "com.phyluke.filespace"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 0
+        }
+    }
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
