@@ -23,6 +23,17 @@ class HomeScreen extends StatefulWidget {
   final Future<void> Function(Map<String, dynamic> config, String password, String privateKey)? onAddRemote;
   final Future<List<String>> Function(String host, String username, String password, String domain)? onFindSmbShares;
   final Future<List<Map<String, dynamic>>> Function()? onDiscoverLan;
+  final Future<void> Function()? onAddCloudFolder;
+  final ValueChanged<String>? onOpenSearch;
+  final Map<String, dynamic> settings;
+  final ValueChanged<Map<String, dynamic>>? onSettingsChanged;
+  final Future<void> Function(String endpointId)? onRemoveRemote;
+  final bool vaultEnabled;
+  final bool vaultUnlocked;
+  final bool vaultConfigured;
+  final Future<void> Function(bool enabled)? onVaultToggle;
+  final Future<void> Function()? onVaultPasswordAction;
+  final Future<void> Function()? onShowPermissions;
 
   const HomeScreen({
     super.key,
@@ -34,6 +45,17 @@ class HomeScreen extends StatefulWidget {
     this.onAddRemote,
     this.onFindSmbShares,
     this.onDiscoverLan,
+    this.onAddCloudFolder,
+    this.onOpenSearch,
+    this.settings = const {},
+    this.onSettingsChanged,
+    this.onRemoveRemote,
+    this.vaultEnabled = false,
+    this.vaultUnlocked = false,
+    this.vaultConfigured = false,
+    this.onVaultToggle,
+    this.onVaultPasswordAction,
+    this.onShowPermissions,
   });
 
   @override
@@ -53,7 +75,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _lanScanPerformed = false;
   String? _leftPaneProviderId;
   String? _rightPaneProviderId;
-  final GlobalKey _workspaceKey = GlobalKey();
 
   @override
   void initState() {
@@ -87,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<StorageProvider> get _networkProviders => widget.providers
-      .where((p) => p.id != 'local-internal' && p.id != 'local-root')
+      .where((p) => p.id != 'local-internal' && p.id != 'local-root' && p.id != 'local-vault')
       .toList();
 
   List<String> get _ringScopes => [
@@ -411,19 +432,14 @@ class _HomeScreenState extends State<HomeScreen> {
         provider: provider,
         initialPath: widget.endpointConfigs[provider.id]?['mountPath'] as String? ?? (provider.id == 'local-internal' ? '/storage/emulated/0' : provider.id == 'local-root' ? '/' : ''),
         endpointConfig: widget.endpointConfigs[provider.id],
+        showHiddenFiles: widget.settings['showHidden'] == true,
+        sortBy: widget.settings['sortBy'] as String? ?? 'name',
+        listLayout: widget.settings['layout'] as String? ?? 'list',
         onOpenFile: widget.onOpenFile,
         onEntryAction: widget.onEntryAction,
         onEditEndpoint: widget.endpointConfigs[provider.id] == null || widget.endpointConfigs[provider.id]!['protocol'] == 'CLOUD'
             ? null
             : () => _editEndpointFromStorage(provider, widget.endpointConfigs[provider.id]!),
-        onOpenDualPane: () {
-          Navigator.of(context).pop();
-          setState(() {
-            _rightPaneProviderId = provider.id;
-            _tab = 1;
-            _visitedTabs.add(1);
-          });
-        },
       ),
     ));
   }
@@ -451,181 +467,123 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final network = _networkProviders;
-    final scope = _scopeSpace;
-    final freePercent = scope.totalBytes > 0
-        ? (100 * scope.freeFraction).round()
-        : 0;
-    final heroHeight = MediaQuery.sizeOf(context).height -
-        MediaQuery.paddingOf(context).top -
-        MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: _appBg,
       drawer: _buildDrawer(),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: _appBg,
-              borderRadius: BorderRadius.all(Radius.circular(8)),
-              border: Border(
-                left: BorderSide(color: Color(0x0DFFFFFF)),
-                right: BorderSide(color: Color(0x0DFFFFFF)),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(5),
-              child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(child: _buildHero(heroHeight, network, scope, freePercent)),
-                SliverPersistentHeader(
-                  key: _workspaceKey,
-                  pinned: true,
-                  delegate: _WorkspaceTabsDelegate(
-                    selected: _tab,
-                    onSelect: _selectTab,
-                  ),
-                ),
-                SliverToBoxAdapter(child: _buildWorkspace()),
-                const SliverToBoxAdapter(child: _Footer()),
-              ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHero(double height, List<StorageProvider> network, StorageSpace space, int percent) {
-    return Container(
-      height: height,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF00ACC1), Color(0xFF0097A7), Color(0xFF00838F)],
-        ),
-        boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 28, offset: Offset(0, 8))],
-      ),
-      child: Column(
-        children: [
-          _buildTopBar(),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 860),
-                  child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 6,
-                    runSpacing: 6,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1180),
+            child: Column(
+              children: [
+                _buildTopBar(),
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      _scopePill('all', 'All Combined'),
-                      if (network.isNotEmpty) _scopePill('network', 'Pooled Network'),
-                      for (final provider in network)
-                        _scopePill(provider.id, provider.label),
-                      _scopePill('local', 'Internal Storage'),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  LayoutBuilder(builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 680;
-                    final ring = StorageRing(
-                      freeFraction: space.freeFraction,
-                      centerTitle: '$percent',
-                      centerSuffix: '%',
-                      centerSubtitle: '${_gigabytes(space.freeBytes, decimals: 0)} GB / ${_gigabytes(space.totalBytes, decimals: 0)} GB',
-                      centerLabel: _scopeLabel(),
-                      activeColor: Colors.white,
-                      trackColor: Colors.white24,
-                      size: constraints.maxWidth >= 680 ? 204 : 176,
-                      strokeWidth: 11,
-                      centerTitleSize: 38,
-                      centerSuffixSize: 17,
-                    );
-                    final summary = _buildBreakdown(space);
-                    if (wide) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            ring,
-                            const SizedBox(width: 36),
-                            Flexible(child: summary),
-                          ],
-                        ),
-                      );
-                    }
-                    return Column(mainAxisSize: MainAxisSize.min, children: [ring, const SizedBox(height: 22), summary]);
-                  }),
-                  const SizedBox(height: 18),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    for (var index = 0; index < _ringScopes.length; index++) ...[
-                      if (index > 0) const SizedBox(width: 7),
-                      GestureDetector(
-                        onTap: () => setState(() => _scope = _ringScopes[index]),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          width: _ringScopes[index] == _scope ? 22 : 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: _ringScopes[index] == _scope ? Colors.white : Colors.white38,
-                            borderRadius: BorderRadius.circular(99),
+                      for (var index = 0; index < 5; index++)
+                        if (_visitedTabs.contains(index))
+                          Offstage(
+                            offstage: _tab != index,
+                            child: TickerMode(
+                              enabled: _tab == index,
+                              child: _tabContent(index),
+                            ),
                           ),
-                        ),
-                      ),
                     ],
-                  ]),
-                ],
                   ),
                 ),
-              ),
+              ],
             ),
           ),
-          _buildHeroFooter(),
-        ],
+        ),
+      ),
+      bottomNavigationBar: _buildBottomNavigation(),
+    );
+  }
+
+  Widget _buildBottomNavigation() => SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: const Color(0xF51B202B),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: const Color(0xFF3D485E)),
+            boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 18, offset: Offset(0, 6))],
+          ),
+          child: Row(
+            children: [
+              _navigationItem(0, Icons.grid_view_rounded, 'Overview'),
+              _navigationItem(1, Icons.storage_rounded, 'Explorer'),
+              _navigationItem(2, Icons.view_week_rounded, 'Dual Pane'),
+              _navigationItem(3, Icons.hub_rounded, 'Topology'),
+              _navigationItem(4, Icons.settings_rounded, 'Settings'),
+            ],
+          ),
+        ),
+      );
+
+  Widget _navigationItem(int index, IconData icon, String label) {
+    final selected = _tab == index;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: () => _selectTab(index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF173E4A) : Colors.transparent,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 22, color: selected ? const Color(0xFF67E8F9) : const Color(0xFF94A3B8)),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: TextStyle(fontSize: 10, color: selected ? const Color(0xFF67E8F9) : const Color(0xFF94A3B8), fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildTopBar() => Padding(
+  Widget _buildTopBar() => Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF00ACC1), Color(0xFF0097A7), Color(0xFF00838F)],
+          ),
+          boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 16, offset: Offset(0, 5))],
+        ),
         padding: EdgeInsets.fromLTRB(
           MediaQuery.sizeOf(context).width >= 680 ? 24 : 14,
-          MediaQuery.sizeOf(context).width >= 680 ? 14 : 12,
+          10,
           MediaQuery.sizeOf(context).width >= 680 ? 24 : 14,
-          MediaQuery.sizeOf(context).width >= 680 ? 14 : 12,
+          10,
         ),
         child: Row(children: [
           _glassButton(Icons.menu, 'Open navigation', onPressed: _showNavigation),
-          const SizedBox(width: 8),
-          Flexible(child: Text('SolidCX Explorer', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: MediaQuery.sizeOf(context).width >= 680 ? 20 : MediaQuery.sizeOf(context).width >= 440 ? 17 : 16, letterSpacing: -.16, fontWeight: FontWeight.w700, color: Colors.white))),
-          const SizedBox(width: 6),
-          if (MediaQuery.sizeOf(context).width >= 680)
-            const _ProtocolBadge(),
           const Spacer(),
-          OutlinedButton(
-            onPressed: () => _selectTab(1),
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), backgroundColor: Colors.white.withValues(alpha: .15), padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 680 ? 13 : 9, vertical: MediaQuery.sizeOf(context).width >= 680 ? 8 : 7), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)), textStyle: TextStyle(fontSize: MediaQuery.sizeOf(context).width >= 680 ? 12 : 11, fontWeight: FontWeight.w600)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.view_week_outlined, size: 15),
-              if (MediaQuery.sizeOf(context).width >= 440) ...[
-                const SizedBox(width: 5),
-                const Text('Dual-Pane'),
-              ],
-            ]),
-          ),
-          const SizedBox(width: 6),
+          const Text('FileSpace', style: TextStyle(fontSize: 22, letterSpacing: -.2, fontWeight: FontWeight.w700, color: Colors.white)),
+          const Spacer(),
           FilledButton(
             onPressed: _showAddRemote,
-            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF006064), padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 680 ? 13 : 10, vertical: MediaQuery.sizeOf(context).width >= 680 ? 8 : 7), minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)), textStyle: TextStyle(fontSize: MediaQuery.sizeOf(context).width >= 680 ? 12 : 11, fontWeight: FontWeight.w700)),
+            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF006064), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9), minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
             child: const Text('+ Add NAS'),
           ),
         ]),
@@ -708,48 +666,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       );
 
-  Widget _buildHeroFooter() => SizedBox(
-        height: 65,
-        width: double.infinity,
-        child: Stack(
-          alignment: Alignment.topCenter,
-          children: [
-            Positioned(
-              top: 8,
-              child: TextButton.icon(
-                onPressed: () {
-                  final workspaceContext = _workspaceKey.currentContext;
-                  if (workspaceContext != null) {
-                    Scrollable.ensureVisible(
-                      workspaceContext,
-                      duration: const Duration(milliseconds: 350),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.keyboard_arrow_down, size: 13),
-                label: const Text('SCROLL FOR OVERVIEW, EXPLORER & TOPOLOGY'),
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: Colors.black26,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                  textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: .4),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: -1,
-              height: 26,
-              child: CustomPaint(painter: _WavePainter()),
-            ),
-          ],
-        ),
-      );
-
   void _showNavigation() => _scaffoldKey.currentState?.openDrawer();
 
   Widget _buildDrawer() => Drawer(
@@ -761,11 +677,11 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
               decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF00ACC1), Color(0xFF00838F)])),
               child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(Icons.dns_outlined, color: Colors.white, size: 30), Text('SOLIDCX VFS', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))]),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(Icons.dns_outlined, color: Colors.white, size: 30), Text('FILESPACE VFS', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1))]),
                 SizedBox(height: 14),
-                Text('SolidCX Explorer', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                Text('FileSpace', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
                 SizedBox(height: 2),
-                Text('Dual-Pane & Protocol Mesh', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                Text('FileSpace VFS', style: TextStyle(color: Colors.white70, fontSize: 14)),
               ]),
             ),
             const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 6), child: Text('DEVICE STORAGE', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))),
@@ -783,21 +699,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ListTile(leading: const Icon(Icons.circle, size: 10, color: Color(0xFF34D399)), title: Text(provider.label, style: const TextStyle(fontSize: 12)), subtitle: Text(provider.id, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))), trailing: Text(_bytes(_spaces[provider.id]?.freeBytes ?? 0), style: const TextStyle(fontSize: 10, color: Color(0xFF34D399))), onTap: () { Navigator.pop(context); _openStorage(provider); }),
             const Divider(color: _subtleBorder),
             const Padding(padding: EdgeInsets.fromLTRB(16, 6, 16, 6), child: Text('WORKSPACES', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))),
-            for (var i = 0; i < 3; i++)
-              ListTile(title: Text(['Overview & Free Space Ring', 'Dual-Pane Explorer', 'Protocol Topology Map'][i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(context); _selectTab(i); }),
+            for (var i = 0; i < 5; i++)
+              ListTile(title: Text(['Overview', 'Explorer', 'Dual Pane', 'Topology', 'Settings'][i], style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(context); _selectTab(i); }),
             ListTile(leading: const Icon(Icons.add_link, color: Color(0xFF38BDF8)), title: const Text('Add NAS / Remote Storage', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.w700)), onTap: () { Navigator.pop(context); _showAddRemote(); }),
-          ]),
-        ),
-      );
-
-  Widget _buildWorkspace() => ConstrainedBox(
-        constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * .74),
-        child: Padding(
-          padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 640 ? 22 : 16),
-          child: Stack(children: [
-            for (var index = 0; index < 3; index++)
-              if (_visitedTabs.contains(index))
-                Visibility(visible: _tab == index, maintainState: true, child: _tabContent(index)),
           ]),
         ),
       );
@@ -805,21 +709,148 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _tabContent(int index) => switch (index) {
         0 => _buildOverview(),
         1 => _buildExplorer(),
-        _ => _buildTopology(),
+        2 => _buildDualPane(),
+        3 => _buildTopology(),
+        _ => _buildSettings(),
       };
 
   Widget _buildOverview() {
-    final entries = widget.providers.where((p) => p.id != 'local-root').where((p) => switch (_filter) {
-      'NETWORK' => p.id != 'local-internal',
-      'DEVICE' => p.id == 'local-internal',
+    final space = _scopeSpace;
+    final percent = space.totalBytes > 0 ? (100 * space.freeFraction).round() : 0;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        MediaQuery.sizeOf(context).width >= 680 ? 24 : 14,
+        16,
+        MediaQuery.sizeOf(context).width >= 680 ? 24 : 14,
+        22,
+      ),
+      children: [
+        Semantics(
+          button: true,
+          label: 'Search files across all storages',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => widget.onOpenSearch?.call(''),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: _subtleBorder)),
+              child: const Row(children: [
+                Icon(Icons.search, color: Color(0xFF94A3B8), size: 24),
+                SizedBox(width: 12),
+                Expanded(child: Text('Search all storages', style: TextStyle(fontSize: 15, color: Color(0xFF94A3B8)))),
+                Icon(Icons.tune_rounded, color: Color(0xFF64748B), size: 20),
+              ]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _buildRingCard(space, percent),
+        const SizedBox(height: 18),
+        const Text('Browse by category', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 720 ? 5 : 2;
+          final categories = <(String, IconData, Color)>[
+            ('Photos', Icons.photo_library_rounded, const Color(0xFFF472B6)),
+            ('Videos', Icons.video_library_rounded, const Color(0xFFFB923C)),
+            ('Music', Icons.library_music_rounded, const Color(0xFFA78BFA)),
+            ('Apps', Icons.apps_rounded, const Color(0xFF38BDF8)),
+            ('Docs', Icons.description_rounded, const Color(0xFF34D399)),
+          ];
+          return GridView.builder(
+            itemCount: categories.length,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              mainAxisExtent: 82,
+            ),
+            itemBuilder: (context, index) {
+              final category = categories[index];
+              return Material(
+                color: _surface,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => widget.onOpenSearch?.call(category.$1.toLowerCase()),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: _subtleBorder)),
+                    child: Row(children: [
+                      Container(width: 46, height: 46, decoration: BoxDecoration(color: category.$3.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)), child: Icon(category.$2, size: 27, color: category.$3)),
+                      const SizedBox(width: 13),
+                      Expanded(child: Text(category.$1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white))),
+                      const Icon(Icons.chevron_right, color: Color(0xFF64748B)),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          );
+        }),
+      ],
+    );
+  }
+
+  Widget _buildRingCard(StorageSpace space, int percent) {
+    final free = space.freeFraction * 100;
+    final ringColor = free >= 71
+        ? const Color(0xFF34D399)
+        : free >= 51
+            ? const Color(0xFFFACC15)
+            : free >= 26
+                ? const Color(0xFFFB923C)
+                : const Color(0xFFEF4444);
+    final ring = StorageRing(
+      freeFraction: space.freeFraction,
+      centerTitle: '$percent',
+      centerSuffix: '%',
+      centerSubtitle: '${_gigabytes(space.freeBytes, decimals: 2)} GB / ${_gigabytes(space.totalBytes, decimals: 2)} GB',
+      centerLabel: _scopeLabel(),
+      activeColor: ringColor,
+      trackColor: Colors.white12,
+      size: MediaQuery.sizeOf(context).width >= 680 ? 208 : 176,
+      strokeWidth: 12,
+      centerTitleSize: 38,
+      centerSuffixSize: 17,
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(22), border: Border.all(color: _subtleBorder), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 16, offset: Offset(0, 5))]),
+      child: Column(children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [for (final scope in _ringScopes) Padding(padding: const EdgeInsets.only(right: 7), child: _scopePill(scope, _scopeName(scope))) ]),
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(builder: (context, constraints) => constraints.maxWidth >= 680
+            ? Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [ring, Flexible(child: _buildBreakdown(space))])
+            : Column(children: [ring, const SizedBox(height: 12), _buildBreakdown(space)])),
+      ]),
+    );
+  }
+
+  String _scopeName(String id) {
+    if (id == 'all') return 'All Combined';
+    if (id == 'network') return 'Network';
+    if (id == 'local') return 'Local';
+    return widget.providers.where((provider) => provider.id == id).firstOrNull?.label ?? id;
+  }
+
+  Widget _buildExplorer() {
+    final entries = widget.providers.where((p) => switch (_filter) {
+      'NETWORK' => p.id != 'local-internal' && p.id != 'local-root' && p.id != 'local-vault',
+      'DEVICE' => p.id == 'local-internal' || p.id == 'local-root' || p.id == 'local-vault',
       _ => true,
     }).toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return ListView(padding: const EdgeInsets.all(16), children: [
       Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 12, children: [
         const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('CONFIGURED STORAGE NODES', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .8, color: Color(0xFFCBD5E1))),
+          Text('Explorer', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white)),
           SizedBox(height: 4),
-          Text('Click any storage card to browse its folders right here, or click the gear icon to edit NAS auth & SMB settings.', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+          Text('Choose a storage to browse its files and folders.', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
         ]),
         Wrap(spacing: 6, children: [for (final filter in ['ALL', 'NETWORK', 'DEVICE']) _filterPill(filter)]),
       ]),
@@ -835,6 +866,86 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }),
     ]);
+  }
+
+  Widget _buildSettings() {
+    final settings = widget.settings;
+    Widget section(String title, List<Widget> children) => Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: _subtleBorder)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title, style: const TextStyle(color: Color(0xFF67E8F9), fontSize: 14, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            ...children,
+          ]),
+        );
+    Widget dropdown(String label, String key, String value, List<(String, String)> options) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(children: [
+            Expanded(child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 14))),
+            const SizedBox(width: 12),
+            DropdownButton<String>(
+              value: options.any((item) => item.$1 == value) ? value : options.first.$1,
+              dropdownColor: _card,
+              underline: const SizedBox.shrink(),
+              items: [for (final option in options) DropdownMenuItem(value: option.$1, child: Text(option.$2, style: const TextStyle(fontSize: 13)))],
+              onChanged: (selected) {
+                if (selected != null) widget.onSettingsChanged?.call({...settings, key: selected});
+              },
+            ),
+          ]),
+        );
+    Widget toggle(String label, String key, bool fallback) => SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(label, style: const TextStyle(color: Colors.white, fontSize: 14)),
+          value: settings[key] as bool? ?? fallback,
+          onChanged: (value) => widget.onSettingsChanged?.call({...settings, key: value}),
+        );
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white))),
+        section('Appearance', [
+          dropdown('Theme', 'theme', settings['theme'] as String? ?? 'dark', const [('dark', 'Dark'), ('light', 'Light')]),
+          dropdown('Accent color', 'accent', settings['accent'] as String? ?? 'cyan', const [('cyan', 'Cyan (default)'), ('blue', 'Blue'), ('purple', 'Purple'), ('green', 'Green'), ('orange', 'Orange')]),
+        ]),
+        section('File browsing', [
+          toggle('Show hidden files', 'showHidden', false),
+          dropdown('Sort files by', 'sortBy', settings['sortBy'] as String? ?? 'name', const [('name', 'Name'), ('modified', 'Date modified'), ('size', 'Size'), ('type', 'Type')]),
+          dropdown('List layout', 'layout', settings['layout'] as String? ?? 'list', const [('list', 'List'), ('compact', 'Compact list'), ('grid', 'Grid')]),
+        ]),
+        section('File operations', [
+          toggle('Confirm before deleting', 'confirmDelete', true),
+          dropdown('When a file already exists', 'overwrite', settings['overwrite'] as String? ?? 'ask', const [('ask', 'Ask every time'), ('replace', 'Replace existing'), ('keep-both', 'Keep both files')]),
+        ]),
+        section('Media', [
+          toggle('Allow background audio playback', 'backgroundAudio', true),
+          toggle('Remember playback position', 'rememberPosition', true),
+        ]),
+        section('Secret Storage Vault', [
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Enable vault in Explorer', style: TextStyle(color: Colors.white, fontSize: 14)),
+            value: widget.vaultEnabled,
+            onChanged: widget.onVaultToggle,
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(widget.vaultConfigured ? (widget.vaultUnlocked ? 'Vault is unlocked' : 'Vault is locked') : 'Password not set', style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13)),
+            subtitle: const Text('Password protected and stored on this device.', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
+            trailing: TextButton(onPressed: widget.onVaultPasswordAction, child: Text(widget.vaultUnlocked ? 'Lock' : widget.vaultConfigured ? 'Unlock' : 'Set password')),
+          ),
+        ]),
+        section('About', [
+          const ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text('FileSpace version', style: TextStyle(color: Colors.white, fontSize: 14)), trailing: Text('1.0.0', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13))),
+          ListTile(contentPadding: EdgeInsets.zero, dense: true, title: const Text('App permissions', style: TextStyle(color: Colors.white, fontSize: 14)), trailing: TextButton(onPressed: widget.onShowPermissions, child: const Text('View'))),
+        ]),
+      ],
+    );
   }
 
   Widget _filterPill(String filter) {
@@ -859,7 +970,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _endpointCard(StorageProvider provider) {
     final space = _spaces[provider.id];
     final config = widget.endpointConfigs[provider.id];
-    final network = provider.id != 'local-internal' && provider.id != 'local-root';
+    final network = provider.id != 'local-internal' && provider.id != 'local-root' && provider.id != 'local-vault';
     final protocol = config?['protocol'] as String? ?? (provider.id == 'local-internal' ? 'LOCAL' : provider.id == 'local-root' ? 'ROOT' : provider.id.split('-').first.toUpperCase());
     final host = provider.id == 'local-internal'
         ? '/storage/emulated/0'
@@ -904,6 +1015,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: IconButton.styleFrom(foregroundColor: const Color(0xFF94A3B8), backgroundColor: _card, side: const BorderSide(color: _subtleBorder), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
                 )),
               ],
+              if (network) ...[
+                const SizedBox(width: 5),
+                SizedBox(width: 30, height: 30, child: IconButton(
+                  tooltip: 'Remove storage connection',
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _confirmRemoveRemote(provider),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                  style: IconButton.styleFrom(foregroundColor: const Color(0xFFFCA5A5), backgroundColor: _card, side: const BorderSide(color: _subtleBorder), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                )),
+              ],
             ]),
             Column(children: [
               Row(children: [Expanded(child: Text(space == null ? 'Capacity unavailable' : '${_gigabytes(space.freeBytes)} GB Available Free (${(100 * percent).round()}%)', style: const TextStyle(color: Color(0xFF34D399), fontSize: 12, fontWeight: FontWeight.w600))), Text(space == null ? 'Unknown' : '${_gigabytes(space.totalBytes, decimals: 0)} GB', style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, fontFamily: 'monospace'))]),
@@ -930,7 +1051,25 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
       );
 
-  Widget _buildExplorer() => DualPaneScreen(
+  Future<void> _confirmRemoveRemote(StorageProvider provider) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove storage?'),
+        content: Text('Remove “${provider.label}” from FileSpace? The files on that storage will not be deleted.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await widget.onRemoveRemote?.call(provider.id);
+      await _refreshSpace();
+    }
+  }
+
+  Widget _buildDualPane() => DualPaneScreen(
         key: ValueKey('${_leftPaneProviderId ?? ''}:${_rightPaneProviderId ?? ''}'),
         providers: widget.providers,
         initialLeftProviderId: _leftPaneProviderId,
@@ -945,6 +1084,9 @@ class _HomeScreenState extends State<HomeScreen> {
         onOpenFile: widget.onOpenFile,
         onTransfer: widget.onTransfer,
         onEntryAction: widget.onEntryAction,
+        showHiddenFiles: widget.settings['showHidden'] == true,
+        sortBy: widget.settings['sortBy'] as String? ?? 'name',
+        listLayout: widget.settings['layout'] as String? ?? 'list',
       );
 
   List<StorageProvider> get _topologyProviders => _networkProviders
@@ -983,63 +1125,54 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton(onPressed: _showLanDevices, child: const Text('Scan Local Network')),
+            OutlinedButton(onPressed: widget.onAddCloudFolder, child: const Text('+ Add Cloud Folder')),
             OutlinedButton(onPressed: _showAddRemote, child: const Text('+ Add Node')),
           ]),
         ]),
         const SizedBox(height: 16),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            decoration: BoxDecoration(color: _appBg, border: Border.all(color: _subtleBorder), borderRadius: BorderRadius.circular(14)),
-            child: LayoutBuilder(builder: (context, constraints) {
-              final graphWidth = math.max(680.0, constraints.maxWidth).toDouble();
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: graphWidth,
-                  height: 360,
-                  child: Center(child: FittedBox(
-                    fit: BoxFit.contain,
-                    child: SizedBox(
-                      width: 840,
-                      height: 360,
-                      child: CustomPaint(
-                        painter: _TopologyLinksPainter(nodes: nodes, selectedId: selected?.id, colors: nodes.map(_topologyColor).toList(), configs: widget.endpointConfigs),
-                        child: Stack(children: [
-                    for (var index = 0; index < nodes.length; index++)
-                      Positioned(
-                        left: 530,
-                        top: (20.0 + index * (320 / math.max(1, nodes.length)) + (320 / math.max(1, nodes.length)) / 2 - 24).toDouble(),
-                        width: 280,
-                        height: 48,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () => setState(() => _selectedTopologyId = nodes[index].id),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              decoration: BoxDecoration(color: selected?.id == nodes[index].id ? _card : const Color(0xFF232A38), borderRadius: BorderRadius.circular(12), border: Border.all(color: _topologyColor(nodes[index]), width: selected?.id == nodes[index].id ? 2.5 : 1.5)),
-                              child: Row(children: [
-                                Container(width: 10, height: 10, decoration: BoxDecoration(color: _topologyColor(nodes[index]), shape: BoxShape.circle)),
-                                const SizedBox(width: 10),
-                                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(nodes[index].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                                  Text('${_topologyHost(nodes[index])}:${_topologyPort(nodes[index])} • ${_spaces[nodes[index].id] == null ? 'Capacity unavailable' : '${_gigabytes(_spaces[nodes[index].id]!.freeBytes, decimals: 0)} GB Free'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontFamily: 'monospace')),
-                                ])),
-                              ]),
-                            ),
-                          ),
-                        ),
-                      ),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: _appBg, border: Border.all(color: _subtleBorder), borderRadius: BorderRadius.circular(14)),
+          child: Column(children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: const Color(0xFF173E4A), border: Border.all(color: _cyan, width: 1.5), borderRadius: BorderRadius.circular(14)),
+              child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                CircleAvatar(radius: 20, backgroundColor: Color(0xFF1DA8CE), child: Text('F', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white))),
+                SizedBox(width: 12),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('FileSpace', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)), Text('This device', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12))]),
+              ]),
+            ),
+            if (nodes.isEmpty)
+              Container(margin: const EdgeInsets.only(top: 14), width: double.infinity, padding: const EdgeInsets.all(18), decoration: BoxDecoration(border: Border.all(color: _subtleBorder, style: BorderStyle.solid), borderRadius: BorderRadius.circular(12)), child: const Text('No network storage nodes connected', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13)))
+            else
+              for (final node in nodes) ...[
+                Container(width: 2, height: 18, color: _topologyColor(node)),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => setState(() => _selectedTopologyId = node.id),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                      decoration: BoxDecoration(color: selected?.id == node.id ? const Color(0xFF2C3446) : _card, border: Border.all(color: _topologyColor(node), width: selected?.id == node.id ? 2.2 : 1.3), borderRadius: BorderRadius.circular(14)),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(child: Align(alignment: Alignment.centerLeft, child: _protocolTag('${widget.endpointConfigs[node.id]?['route'] ?? 'LAN'} • ${_topologyProtocol(node)}', _topologyColor(node)))),
+                          Text('Connected', style: TextStyle(color: _topologyColor(node), fontSize: 11, fontFamily: 'monospace')),
                         ]),
-                      ),
+                        const SizedBox(height: 7),
+                        Text(node.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 3),
+                        Text('${_topologyHost(node)}:${_topologyPort(node)} • ${_spaces[node.id] == null ? 'Capacity unavailable' : '${_gigabytes(_spaces[node.id]!.freeBytes, decimals: 2)} GB free'}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontFamily: 'monospace')),
+                      ]),
                     ),
-                  )),
+                  ),
                 ),
-              );
-            }),
-          ),
+              ],
+          ]),
         ),
         const SizedBox(height: 12),
         _buildLanResults(),
@@ -1121,110 +1254,4 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
     );
   }
-}
-
-class _WorkspaceTabsDelegate extends SliverPersistentHeaderDelegate {
-  final int selected;
-  final ValueChanged<int> onSelect;
-  const _WorkspaceTabsDelegate({required this.selected, required this.onSelect});
-
-  @override
-  double get minExtent => 45;
-  @override
-  double get maxExtent => 45;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Container(
-        decoration: const BoxDecoration(color: Color(0xF512151C), border: Border(bottom: BorderSide(color: _subtleBorder))),
-        child: Row(children: [
-          for (var index = 0; index < 3; index++)
-            Expanded(child: InkWell(onTap: () => onSelect(index), child: Container(alignment: Alignment.center, decoration: BoxDecoration(border: Border(bottom: BorderSide(color: selected == index ? _cyan : Colors.transparent, width: 3))), child: Text(['OVERVIEW', 'EXPLORER', 'TOPOLOGY'][index], style: TextStyle(color: selected == index ? _cyan : const Color(0xFF94A3B8), fontSize: MediaQuery.sizeOf(context).width >= 640 ? 13 : 12, fontWeight: FontWeight.w700, letterSpacing: .84))))),
-        ]),
-      );
-
-  @override
-  bool shouldRebuild(covariant _WorkspaceTabsDelegate oldDelegate) => selected != oldDelegate.selected;
-}
-
-class _ProtocolBadge extends StatelessWidget {
-  const _ProtocolBadge();
-  @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white30)), child: const Text('SMB • SFTP • WebDAV • Local', style: TextStyle(fontSize: 10, color: Color(0xFFE0F7FA), fontWeight: FontWeight.w600)));
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer();
-  @override
-  Widget build(BuildContext context) => Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), decoration: const BoxDecoration(color: _surface, border: Border(top: BorderSide(color: _subtleBorder))), child: const Text('SolidCX Hybrid File Manager • Dual-Pane & Protocol VFS', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))));
-}
-
-class _WavePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height * .36)
-      ..cubicTo(size.width * .25, size.height, size.width * .5, 0, size.width * .75, size.height * .5)
-      ..cubicTo(size.width * .88, size.height * .75, size.width * .96, size.height * .58, size.width, size.height * .4)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(path, Paint()..color = _appBg);
-  }
-
-  @override
-  bool shouldRepaint(covariant _WavePainter oldDelegate) => false;
-}
-
-class _TopologyLinksPainter extends CustomPainter {
-  final List<StorageProvider> nodes;
-  final List<Color> colors;
-  final String? selectedId;
-  final Map<String, Map<String, dynamic>> configs;
-
-  const _TopologyLinksPainter({required this.nodes, required this.selectedId, required this.colors, required this.configs});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const hubX = 135.0;
-    const hubY = 180.0;
-    const nodeX = 530.0;
-    final spacing = 320 / math.max(1, nodes.length);
-    for (var index = 0; index < nodes.length; index++) {
-      final node = nodes[index];
-      final color = colors[index];
-      final y = (20.0 + index * spacing + spacing / 2).toDouble();
-      final selected = node.id == selectedId;
-      final path = Path()
-        ..moveTo(hubX + 54, hubY)
-        ..cubicTo(hubX + 170, hubY, nodeX - 170, y, nodeX, y);
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: .88)..style = PaintingStyle.stroke..strokeWidth = selected ? 3.5 : 2.0);
-
-      final protocol = configs[node.id]?['protocol'] as String? ?? node.id.split('-').first.toUpperCase();
-      final route = configs[node.id]?['route'] as String? ?? 'NETWORK';
-      final tag = '$route • $protocol';
-      final tagRect = RRect.fromRectAndRadius(Rect.fromLTWH((hubX + nodeX) / 2 - 44, (hubY + y) / 2 - 11, 96, 22), const Radius.circular(6));
-      canvas.drawRRect(tagRect, Paint()..color = _surface);
-      canvas.drawRRect(tagRect, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1);
-      _drawText(canvas, tag, Offset((hubX + nodeX) / 2 + 4, (hubY + y) / 2 + 4), color, 10, mono: true, weight: FontWeight.w700, align: TextAlign.center);
-    }
-
-    canvas.drawCircle(const Offset(hubX, hubY), 60, Paint()..color = const Color(0xFF1DA8CE).withValues(alpha: .14));
-    canvas.drawCircle(const Offset(hubX, hubY), 48, Paint()..color = _surface);
-    canvas.drawCircle(const Offset(hubX, hubY), 48, Paint()..color = const Color(0xFF1DA8CE)..style = PaintingStyle.stroke..strokeWidth = 2.5);
-    _drawText(canvas, 'Android VFS', const Offset(hubX, hubY - 4), Colors.white, 13, weight: FontWeight.w700, align: TextAlign.center);
-    _drawText(canvas, 'SolidCX Core', const Offset(hubX, hubY + 12), const Color(0xFF38BDF8), 10, mono: true, align: TextAlign.center);
-  }
-
-  void _drawText(Canvas canvas, String text, Offset baseline, Color color, double fontSize, {bool mono = false, FontWeight weight = FontWeight.w400, TextAlign align = TextAlign.left}) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: TextStyle(color: color, fontSize: fontSize, fontWeight: weight, fontFamily: mono ? 'monospace' : null)),
-      textDirection: TextDirection.ltr,
-      textAlign: align,
-    )..layout();
-    painter.paint(canvas, Offset(baseline.dx - (align == TextAlign.center ? painter.width / 2 : align == TextAlign.right ? painter.width : 0), baseline.dy - painter.height / 2));
-  }
-
-  @override
-  bool shouldRepaint(covariant _TopologyLinksPainter oldDelegate) =>
-      oldDelegate.nodes != nodes || oldDelegate.colors != colors || oldDelegate.selectedId != selectedId || oldDelegate.configs != configs;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
 import '../models/remote_entry.dart';
 import '../protocols/storage_provider.dart';
@@ -18,6 +19,9 @@ class DualPaneScreen extends StatefulWidget {
   final Future<void> Function(StorageProvider provider, RemoteEntry entry)? onOpenFile;
   final Future<void> Function(StorageProvider source, RemoteEntry entry, StorageProvider target, String destination, bool move)? onTransfer;
   final Future<void> Function(StorageProvider provider, RemoteEntry entry, String action)? onEntryAction;
+  final bool showHiddenFiles;
+  final String sortBy;
+  final String listLayout;
 
   const DualPaneScreen({
     super.key,
@@ -30,6 +34,9 @@ class DualPaneScreen extends StatefulWidget {
     this.onOpenFile,
     this.onTransfer,
     this.onEntryAction,
+    this.showHiddenFiles = false,
+    this.sortBy = 'name',
+    this.listLayout = 'list',
   });
 
   @override
@@ -68,7 +75,10 @@ class _DualPaneScreenState extends State<DualPaneScreen> {
   @override
   void didUpdateWidget(covariant DualPaneScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.providers.length != widget.providers.length) {
+    if (oldWidget.providers.length != widget.providers.length ||
+        oldWidget.showHiddenFiles != widget.showHiddenFiles ||
+        oldWidget.sortBy != widget.sortBy ||
+        oldWidget.listLayout != widget.listLayout) {
       for (var pane = 0; pane < 2; pane++) {
         final currentId = _providers[pane]?.id;
         _providers[pane] = widget.providers.where((p) => p.id != 'local-root' && p.id == currentId).firstOrNull;
@@ -87,12 +97,22 @@ class _DualPaneScreenState extends State<DualPaneScreen> {
     try {
       await provider.connect();
       final entries = await provider.listDirectory(_paths[pane]);
+      final visibleEntries = entries.where((entry) => widget.showHiddenFiles || !entry.name.startsWith('.')).toList();
+      visibleEntries.sort((left, right) {
+        if (left.isDirectory != right.isDirectory) return left.isDirectory ? -1 : 1;
+        return switch (widget.sortBy) {
+          'modified' => left.modified?.compareTo(right.modified ?? DateTime.fromMillisecondsSinceEpoch(0)) ?? -1,
+          'size' => left.sizeBytes.compareTo(right.sizeBytes),
+          'type' => p.extension(left.name).compareTo(p.extension(right.name)),
+          _ => left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+        };
+      });
       StorageSpace? space;
       try {
         space = await provider.getFreeSpace();
       } catch (_) {}
       if (!mounted) return;
-      setState(() { _entries[pane] = entries; _spaces[pane] = space; _loading[pane] = false; });
+      setState(() { _entries[pane] = visibleEntries; _spaces[pane] = space; _loading[pane] = false; });
     } catch (error) {
       if (!mounted) return;
       setState(() { _errors[pane] = error.toString(); _loading[pane] = false; });
@@ -297,8 +317,34 @@ class _DualPaneScreenState extends State<DualPaneScreen> {
                   ? Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(_errors[pane]!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFCA5A5), fontSize: 12))))
                   : _entries[pane].isEmpty
                       ? const Center(child: Text('Empty folder', style: TextStyle(color: Color(0xFF94A3B8))))
-                      : ListView.builder(itemCount: _entries[pane].length, itemBuilder: (context, index) {
-                          final entry = _entries[pane][index];
+                  : _buildEntryCollection(pane, provider)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: const BoxDecoration(color: Color(0xA6232A38), border: Border(top: BorderSide(color: _paneBorder))),
+            child: Row(children: [
+              Expanded(child: Text('${_entries[pane].length} items • ${provider?.label ?? 'No storage selected'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8), fontFamily: 'monospace'))),
+              const SizedBox(width: 8),
+              Text(_spaces[pane] == null || _spaces[pane]!.totalBytes <= 0 ? 'Capacity unavailable' : '${_size(_spaces[pane]!.freeBytes)} Free', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Color(0xFF34D399), fontWeight: FontWeight.w700, fontFamily: 'monospace')),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _buildEntryCollection(int pane, StorageProvider? provider) {
+    if (widget.listLayout == 'grid') {
+      return GridView.builder(
+        padding: const EdgeInsets.all(8),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 145, mainAxisExtent: 125, crossAxisSpacing: 8, mainAxisSpacing: 8),
+        itemCount: _entries[pane].length,
+        itemBuilder: (context, index) => _buildEntryCard(pane, provider, _entries[pane][index]),
+      );
+    }
+    return ListView.builder(
+      itemCount: _entries[pane].length,
+      itemBuilder: (context, index) {
+        final entry = _entries[pane][index];
                           final selected = _selected[pane]?.path == entry.path;
                           return ListTile(
                             dense: true,
@@ -309,10 +355,10 @@ class _DualPaneScreenState extends State<DualPaneScreen> {
                             leading: Row(mainAxisSize: MainAxisSize.min, children: [
                               SizedBox(width: 20, height: 30, child: Checkbox(value: selected, onChanged: (value) => setState(() { _activePane = pane; _selected[pane] = value == true ? entry : null; }), visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, side: const BorderSide(color: Color(0xFF64748B)), activeColor: _paneCyan)),
                               const SizedBox(width: 8),
-                              Icon(entry.isDirectory ? Icons.folder_rounded : Icons.insert_drive_file_outlined, color: entry.isDirectory ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8), size: 23),
+                              Icon(entry.isDirectory ? Icons.folder_rounded : Icons.insert_drive_file_outlined, color: entry.isDirectory ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8), size: 30),
                             ]),
-                            title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
-                            subtitle: Padding(padding: const EdgeInsets.only(top: 2), child: Text(entry.isDirectory ? 'Folder' : _size(entry.sizeBytes), style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontFamily: 'monospace'))),
+                            title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18)),
+                            subtitle: Padding(padding: const EdgeInsets.only(top: 2), child: Text(entry.isDirectory ? 'Folder' : _size(entry.sizeBytes), style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), fontFamily: 'monospace'))),
                             onTap: () {
                               setState(() => _activePane = pane);
                               if (selected) {
@@ -338,6 +384,7 @@ class _DualPaneScreenState extends State<DualPaneScreen> {
                                 const PopupMenuItem(value: 'copy', child: Text('Copy to storage')),
                                 const PopupMenuItem(value: 'move', child: Text('Move to storage')),
                                 const PopupMenuItem(value: 'share', child: Text('Share')),
+                                const PopupMenuItem(value: 'info', child: Text('Properties / Info')),
                                 const PopupMenuItem(value: 'compress', child: Text('Compress to ZIP')),
                                 if (entry.name.toLowerCase().endsWith('.zip')) const PopupMenuItem(value: 'extract', child: Text('Extract here')),
                                 const PopupMenuDivider(),
@@ -345,16 +392,51 @@ class _DualPaneScreenState extends State<DualPaneScreen> {
                               ],
                             ),
                           );
-                        })),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: const BoxDecoration(color: Color(0xA6232A38), border: Border(top: BorderSide(color: _paneBorder))),
-            child: Row(children: [
-              Expanded(child: Text('${_entries[pane].length} items • ${provider?.label ?? 'No storage selected'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontFamily: 'monospace'))),
-              const SizedBox(width: 8),
-              Text(_spaces[pane] == null || _spaces[pane]!.totalBytes <= 0 ? 'Capacity unavailable' : '${_size(_spaces[pane]!.freeBytes)} Free', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF34D399), fontWeight: FontWeight.w700, fontFamily: 'monospace')),
-            ]),
-          ),
+      },
+    );
+  }
+
+  Widget _buildEntryCard(int pane, StorageProvider? provider, RemoteEntry entry) {
+    final selected = _selected[pane]?.path == entry.path;
+    return InkWell(
+      onTap: () {
+        setState(() => _activePane = pane);
+        if (selected) {
+          setState(() => _selected[pane] = null);
+        } else if (entry.isDirectory) {
+          setState(() => _paths[pane] = entry.path);
+          _load(pane);
+        } else if (provider != null) {
+          widget.onOpenFile?.call(provider, entry);
+        }
+      },
+      onLongPress: () => setState(() { _activePane = pane; _selected[pane] = selected ? null : entry; }),
+      child: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(color: selected ? const Color(0x3329B6F6) : _paneCard, border: Border.all(color: selected ? _paneCyan : _paneBorder), borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(entry.isDirectory ? Icons.folder_rounded : Icons.insert_drive_file_outlined, color: entry.isDirectory ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8), size: 28),
+            const Spacer(),
+            PopupMenuButton<String>(
+              padding: EdgeInsets.zero,
+              iconSize: 20,
+              onSelected: (action) async { if (provider != null) await widget.onEntryAction?.call(provider, entry, action); await _load(pane); },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                const PopupMenuItem(value: 'copy', child: Text('Copy to storage')),
+                const PopupMenuItem(value: 'move', child: Text('Move to storage')),
+                const PopupMenuItem(value: 'share', child: Text('Share')),
+                const PopupMenuItem(value: 'info', child: Text('Properties / Info')),
+                const PopupMenuItem(value: 'compress', child: Text('Compress to ZIP')),
+                if (entry.name.toLowerCase().endsWith('.zip')) const PopupMenuItem(value: 'extract', child: Text('Extract here')),
+                const PopupMenuItem(value: 'delete', child: Text('Delete')),
+              ],
+            ),
+          ]),
+          const Spacer(),
+          Text(entry.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          Text(entry.isDirectory ? 'Folder' : _size(entry.sizeBytes), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
         ]),
       ),
     );

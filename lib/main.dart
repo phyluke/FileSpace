@@ -30,7 +30,8 @@ import 'protocols/storage_provider.dart';
 import 'protocols/tls_certificate.dart';
 import 'protocols/webdav_provider.dart';
 import 'protocols/vault_storage_provider.dart';
-import 'screens/reference_webview_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/search_screen.dart';
 
 const _appBackground = Color(0xFF12151C);
 const _heroCyan = Color(0xFF00ACC1);
@@ -71,6 +72,8 @@ class FileSpaceApp extends StatefulWidget {
 
 class _FileSpaceAppState extends State<FileSpaceApp> {
   static const _sharedStorageRoot = '/storage/emulated/0';
+  static const _savedEndpointsKey = 'filespace.native.remote-endpoints';
+  static const _settingsKey = 'filespace.native.preferences';
 
   late final LocalStorageProvider _sharedStorage;
   late final LocalStorageProvider _rootStorage;
@@ -91,7 +94,22 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
   double? _previewTransferProgress;
   int _previewRequestId = 0;
   bool _showLaunchSplash = true;
-  final _referenceWebViewKey = GlobalKey<ReferenceWebViewScreenState>();
+  Map<String, dynamic> _appSettings = const {
+    'theme': 'dark',
+    'accent': 'cyan',
+    'showHidden': false,
+    'sortBy': 'name',
+    'layout': 'list',
+    'confirmDelete': true,
+    'overwrite': 'ask',
+    'backgroundAudio': true,
+    'rememberPosition': true,
+  };
+  bool _vaultEnabled = false;
+  bool _vaultConfigured = false;
+  String? _operationLabel;
+  double? _operationProgress;
+  DateTime _lastProgressPaint = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void initState() {
@@ -107,12 +125,466 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
       rootPath: '/',
       useRoot: true,
     );
+    unawaited(_loadNativeState());
+  }
 
+  List<StorageProvider> get _availableProviders => [
+    _sharedStorage,
+    _rootStorage,
+    ..._remoteProviders.values,
+    if (_vaultProvider?.isUnlocked == true) _vaultProvider!,
+  ];
+
+  Future<void> _loadNativeState() async {
+    try {
+      final savedSettings = await _secureStorage.read(key: _settingsKey);
+      if (savedSettings != null) {
+        _appSettings = {
+          ..._appSettings,
+          ...Map<String, dynamic>.from(jsonDecode(savedSettings) as Map),
+        };
+        _mediaPreferences = {
+          'backgroundAudio': _appSettings['backgroundAudio'] != false,
+          'rememberPosition': _appSettings['rememberPosition'] != false,
+        };
+      }
+      _vaultEnabled = await _secureStorage.read(key: 'filespace.vault.enabled') == 'true';
+      final vault = _vaultProvider ??= VaultStorageProvider();
+      _vaultConfigured = await vault.isConfigured;
+      final saved = await _secureStorage.read(key: _savedEndpointsKey);
+      if (saved != null) {
+        final endpoints = (jsonDecode(saved) as List).whereType<Map>();
+        for (final item in endpoints) {
+          final config = Map<String, dynamic>.from(item);
+          final id = config['id']?.toString();
+          if (id == null || id.isEmpty) continue;
+          _endpointConfigs[id] = config;
+          final rawSecrets = await _secureStorage.read(
+            key: 'filespace.remote.$id',
+          );
+          if (rawSecrets == null) continue;
+          final secrets = jsonDecode(rawSecrets) as Map<String, dynamic>;
+          if (config['protocol'] == 'SFTP' &&
+              config['knownHostFingerprint'] == null) {
+            config['knownHostFingerprint'] = await _secureStorage.read(
+              key: 'filespace.sftp-hostkey.$id',
+            );
+          }
+          _remoteProviders[id] = _makeRemoteProvider(config, {
+            'password': secrets['password'] as String? ?? '',
+            'privateKey': secrets['privateKey'] as String? ?? '',
+            'tlsCertificatePem': secrets['tlsCertificatePem'] as String? ?? '',
+          });
+        }
+      }
+    } catch (_) {
+      // Keep local browsing available if saved endpoint data is unreadable.
+    }
+    if (!mounted) return;
+    _onInitialPageReady();
+  }
+
+  Future<void> _saveEndpointConfigs() async {
+    final configs = _endpointConfigs.values
+        .where((config) => config['protocol'] != 'VAULT')
+        .toList();
+    await _secureStorage.write(
+      key: _savedEndpointsKey,
+      value: jsonEncode(configs),
+    );
+  }
+
+  Future<void> _saveNativeSettings(Map<String, dynamic> settings) async {
+    _appSettings = Map<String, dynamic>.from(settings);
+    _mediaPreferences = {
+      'backgroundAudio': _appSettings['backgroundAudio'] != false,
+      'rememberPosition': _appSettings['rememberPosition'] != false,
+    };
+    await _secureStorage.write(key: _settingsKey, value: jsonEncode(_appSettings));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _setVaultEnabled(bool enabled) async {
+    final vault = _vaultProvider ??= VaultStorageProvider();
+    if (enabled && (!await vault.isConfigured || !vault.isUnlocked)) {
+      await _handleVaultPasswordAction();
+      if (!vault.isUnlocked) return;
+    }
+    if (!enabled && _previewEndpointId == 'local-vault') {
+      await _closeImagePreview();
+    }
+    await _secureStorage.write(key: 'filespace.vault.enabled', value: enabled ? 'true' : 'false');
+    if (!enabled) vault.lock();
+    _vaultEnabled = enabled;
+    _vaultConfigured = await vault.isConfigured;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _handleVaultPasswordAction() async {
+    final vault = _vaultProvider ??= VaultStorageProvider();
+    if (vault.isUnlocked) {
+      if (_previewEndpointId == 'local-vault') await _closeImagePreview();
+      vault.lock();
+      if (mounted) setState(() {});
+      return;
+    }
+    final creating = !await vault.isConfigured;
+    final password = TextEditingController();
+    final confirmation = TextEditingController();
+    final values = await showDialog<(String, String)?>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(creating ? 'Set vault password' : 'Unlock Secret Storage Vault'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: password, autofocus: true, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+          if (creating) TextField(controller: confirmation, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm password')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, (password.text, confirmation.text)), child: Text(creating ? 'Create vault' : 'Unlock')),
+        ],
+      ),
+    );
+    password.dispose();
+    confirmation.dispose();
+    if (values == null) return;
+    try {
+      if (creating) {
+        if (values.$1.length < 8) throw StateError('Use at least 8 characters for the vault password.');
+        if (values.$1 != values.$2) throw StateError('The passwords do not match.');
+        await vault.create(values.$1);
+        await _secureStorage.write(key: 'filespace.vault.enabled', value: 'true');
+        _vaultEnabled = true;
+      } else {
+        await vault.unlock(values.$1);
+      }
+      _vaultConfigured = await vault.isConfigured;
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  Future<void> _showAppPermissions() async {
+    final storage = await Permission.manageExternalStorage.status;
+    final network = await Permission.accessLocalNetwork.status;
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('FileSpace permissions'),
+        content: Text('File access: ${storage.isGranted ? 'Granted' : 'Not granted'}\nLocal network: ${network.isGranted ? 'Granted' : 'System managed'}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+          TextButton(onPressed: () { Navigator.pop(dialogContext); openAppSettings(); }, child: const Text('Open settings')),
+        ],
+      ),
+    );
+  }
+
+  Future<Map<String, dynamic>> _searchFiles(
+    String query,
+    String category,
+    void Function(Map<String, dynamic> event) onEvent,
+  ) async {
+    final endpoints = <Map<String, dynamic>>[];
+    for (final provider in _availableProviders) {
+      if (provider.id == 'local-root') {
+        endpoints.add({'root': true});
+      } else if (provider.id == 'local-internal') {
+        endpoints.add({'root': false});
+      } else {
+        endpoints.add({'endpoint': _endpointConfigs[provider.id] ?? {
+          'id': provider.id,
+          'name': provider.label,
+          'protocol': provider.id == 'local-vault' ? 'VAULT' : provider.id.split('-').first.toUpperCase(),
+          'mountPath': '/',
+        }});
+      }
+    }
+    final result = await _handleNativeOperation(
+      'searchFiles',
+      {
+        'query': query,
+        'category': category,
+        'includeHidden': _appSettings['showHidden'] == true,
+        'endpoints': endpoints,
+        'searchRequestId': DateTime.now().microsecondsSinceEpoch.toString(),
+      },
+      null,
+      onEvent,
+    );
+    return Map<String, dynamic>.from(result as Map);
+  }
+
+  void _openSearch(String category) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SearchScreen(
+        initialCategory: category,
+        onSearch: _searchFiles,
+        onOpenResult: _openSearchResult,
+      ),
+    ));
+  }
+
+  Future<void> _openSearchResult(Map<String, dynamic> result) async {
+    final id = result['endpointId']?.toString() ?? 'local-internal';
+    final provider = _availableProviders.where((item) => item.id == id).firstOrNull;
+    if (provider == null) return;
+    final isDirectory = result['type'] == 'folder';
+    final entry = RemoteEntry(
+      name: result['name']?.toString() ?? p.posix.basename(result['path']?.toString() ?? ''),
+      path: result['path']?.toString() ?? '/',
+      kind: isDirectory ? EntryKind.directory : EntryKind.file,
+      sizeBytes: (result['size'] as num?)?.toInt() ?? 0,
+      modified: DateTime.tryParse(result['modified']?.toString() ?? ''),
+    );
+    if (!isDirectory) {
+      await _openEntry(provider, entry);
+      return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SingleStorageScreen(
+        provider: provider,
+        initialPath: entry.path,
+        endpointConfig: _endpointConfigs[id],
+        showHiddenFiles: _appSettings['showHidden'] == true,
+        sortBy: _appSettings['sortBy'] as String? ?? 'name',
+        listLayout: _appSettings['layout'] as String? ?? 'list',
+        onOpenFile: _openEntry,
+        onEntryAction: _handleNativeEntryAction,
+      ),
+    ));
+  }
+
+  Future<void> _removeRemoteEndpoint(String id) async {
+    final config = _endpointConfigs[id];
+    final provider = _remoteProviders.remove(id);
+    await provider?.disconnect();
+    await _secureStorage.delete(key: 'filespace.remote.$id');
+    await _secureStorage.delete(key: 'filespace.sftp-hostkey.$id');
+    if (config?['protocol'] == 'CLOUD') {
+      final cloud = AndroidSafStorageProvider(
+        id: id,
+        label: config?['name']?.toString() ?? id,
+        treeUri: config?['treeUri']?.toString() ?? '',
+        rootDocumentId: config?['rootDocumentId']?.toString() ?? '',
+      );
+      await cloud.releasePersistablePermission();
+    }
+    _endpointConfigs.remove(id);
+    await _saveEndpointConfigs();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _runWithProgress(
+    String label,
+    Future<void> Function(void Function(double progress) report) operation,
+  ) async {
+    if (mounted) setState(() { _operationLabel = label; _operationProgress = 0; });
+    try {
+      await operation((progress) {
+        final now = DateTime.now();
+        final normalized = progress.clamp(0.0, 1.0).toDouble();
+        if (mounted &&
+            (normalized >= 1 ||
+                now.difference(_lastProgressPaint).inMilliseconds >= 120)) {
+          _lastProgressPaint = now;
+          setState(() => _operationProgress = normalized);
+        }
+      });
+    } finally {
+      if (mounted) setState(() { _operationLabel = null; _operationProgress = null; });
+    }
+  }
+
+  Future<void> _addCloudFolder() async {
+    final selected = await AndroidSafStorageProvider.pickFolder();
+    if (selected == null) return;
+    final id = 'cloud-${DateTime.now().microsecondsSinceEpoch}';
+    await _addRemoteEndpoint({
+      'id': id,
+      'name': selected['name'] ?? 'Cloud Folder',
+      'protocol': 'CLOUD',
+      'host': selected['authority'] ?? 'document-provider',
+      'port': 0,
+      'treeUri': selected['treeUri'],
+      'rootDocumentId': selected['rootDocumentId'],
+      'mountPath': '/',
+    }, '', '');
   }
 
   void _onInitialPageReady() {
     if (!_showLaunchSplash || !mounted) return;
     setState(() => _showLaunchSplash = false);
+  }
+
+  Future<void> _addRemoteEndpoint(
+    Map<String, dynamic> config,
+    String password,
+    String privateKey,
+  ) async {
+    await _connectRemoteEndpoint(
+      config,
+      password: password,
+      privateKey: privateKey,
+    );
+    _endpointConfigs[config['id'] as String] = Map<String, dynamic>.from(config);
+    await _saveEndpointConfigs();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _handleNativeEntryAction(
+    StorageProvider provider,
+    RemoteEntry entry,
+    String action,
+  ) async {
+    try {
+      switch (action) {
+        case 'delete':
+          final confirmed = _appSettings['confirmDelete'] == false
+              ? true
+              : await showDialog<bool>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    title: const Text('Delete item?'),
+                    content: Text('Delete “${entry.name}”${entry.isDirectory ? ' and its contents' : ''}?'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+                      FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+                    ],
+                  ),
+                );
+          if (confirmed == true) {
+            await _runWithProgress('Deleting ${entry.name}', (report) =>
+                _deleteWithProgress(provider, entry.path, recursive: true, onProgress: report));
+          }
+        case 'rename':
+          final controller = TextEditingController(text: entry.name);
+          final name = await showDialog<String>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Rename'),
+              content: TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'New name'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+                  child: const Text('Rename'),
+                ),
+              ],
+            ),
+          );
+          controller.dispose();
+          if (name != null && name.isNotEmpty && name != entry.name) {
+            await provider.rename(entry.path, p.posix.join(p.posix.dirname(entry.path), name));
+          }
+        case 'share':
+          await _shareFiles(provider, [entry.path], [entry.name], [entry.isDirectory]);
+        case 'export':
+          await _exportFiles(provider, [entry.path], [entry.name], [entry.isDirectory]);
+        case 'compress':
+          await _runWithProgress('Compressing ${entry.name}', (_) async {
+            await _compressToProvider(
+              provider,
+              [entry.path],
+              [entry.name],
+              [entry.isDirectory],
+              p.posix.dirname(entry.path),
+              '${p.basenameWithoutExtension(entry.name)}.zip',
+            );
+          });
+        case 'extract':
+          await _runWithProgress('Extracting ${entry.name}', (_) async {
+            await _extractZip(provider, entry.path, p.posix.dirname(entry.path), entry.name);
+          });
+        case 'info':
+          await _showNativeEntryInfo(provider, entry);
+        case 'copy' || 'move':
+          final target = await showDialog<StorageProvider>(
+            context: context,
+            builder: (dialogContext) => SimpleDialog(
+              title: Text(action == 'move' ? 'Move to storage' : 'Copy to storage'),
+              children: [
+                for (final candidate in _availableProviders)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(dialogContext, candidate),
+                    child: Text(candidate.label),
+                  ),
+              ],
+            ),
+          );
+          if (target != null) {
+            if (target.id == 'local-internal' && !await _ensureStorageAccess()) {
+              throw StateError('Allow FileSpace to manage files in Android settings, then try again.');
+            }
+            final endpoint = _endpointConfigs[target.id];
+            final destinationRoot = endpoint?['mountPath'] as String? ??
+                (target.id == 'local-internal' ? _sharedStorageRoot : target.id == 'local-root' ? '/' : '');
+            await _runWithProgress(
+              '${action == 'move' ? 'Moving' : 'Copying'} ${entry.name}',
+              (report) => _transferBetweenProviders(
+                provider,
+                entry.path,
+                target,
+                p.posix.join(destinationRoot, entry.name),
+                move: action == 'move',
+                onProgress: report,
+              ),
+            );
+          }
+      }
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not ${action} ${entry.name}: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _showNativeEntryInfo(
+    StorageProvider provider,
+    RemoteEntry entry,
+  ) async {
+    String formatSize(int bytes) {
+      if (bytes < 1024) return '$bytes B';
+      const units = ['KB', 'MB', 'GB', 'TB'];
+      var value = bytes.toDouble();
+      var index = -1;
+      while (value >= 1024 && index < units.length - 1) {
+        value /= 1024;
+        index++;
+      }
+      return '${value.toStringAsFixed(2)} ${units[index]}';
+    }
+
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(entry.name),
+        content: SelectableText(
+          'Storage: ${provider.label}\n'
+          'Type: ${entry.isDirectory ? 'Folder' : 'File'}\n'
+          'Size: ${entry.isDirectory ? '—' : formatSize(entry.sizeBytes)}\n'
+          'Modified: ${entry.modified?.toLocal() ?? 'Unknown'}\n'
+          'Path: ${entry.path}',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
+    );
   }
 
   Future<StorageProvider> _bridgeProvider(Map<String, dynamic> request) async {
@@ -135,7 +607,7 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
     return _validatedPath(path, root);
   }
 
-  Future<Object?> _handleWebViewCall(
+  Future<Object?> _handleNativeOperation(
     String method,
     Map<String, dynamic> request,
     void Function(double progress)? onProgress,
@@ -210,6 +682,7 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
           password: request['password']?.toString() ?? '',
           privateKey: request['privateKey']?.toString() ?? '');
         if (mounted) setState(() => _endpointConfigs[config['id'] as String] = config);
+        await _saveEndpointConfigs();
         return space;
       case 'removeEndpoint':
         final id = request['endpointId']?.toString() ?? '';
@@ -232,6 +705,7 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
           await cloudProvider.releasePersistablePermission();
         }
         _endpointConfigs.remove(id);
+        await _saveEndpointConfigs();
         return {'removed': true};
       case 'listSmbShares':
         final config = Map<String, dynamic>.from(request['config'] as Map);
@@ -1627,13 +2101,69 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
         onProgress?.call(move ? value * 0.9 : value);
     reportCopyProgress(0);
 
+    Future<String?> resolveFileDestination(String destination) async {
+      final parent = p.posix.dirname(destination);
+      final name = p.posix.basename(destination);
+      List<RemoteEntry> entries;
+      try {
+        entries = await targetProvider.listDirectory(parent);
+      } catch (_) {
+        return destination;
+      }
+      if (!entries.any((entry) => entry.name == name)) return destination;
+      final policy = _appSettings['overwrite'] as String? ?? 'ask';
+      if (policy == 'replace') {
+        await targetProvider.delete(destination, recursive: true);
+        return destination;
+      }
+      if (policy == 'keep-both') {
+        final extension = p.posix.extension(name);
+        final stem = extension.isEmpty ? name : name.substring(0, name.length - extension.length);
+        var suffix = 1;
+        var candidate = destination;
+        while (entries.any((entry) => entry.name == p.posix.basename(candidate))) {
+          candidate = p.posix.join(parent, '$stem ($suffix)$extension');
+          suffix++;
+        }
+        return candidate;
+      }
+      if (!mounted) return null;
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('File already exists'),
+          content: Text('Replace “$name” in ${targetProvider.label}?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Replace')),
+          ],
+        ),
+      );
+      if (replace != true) return null;
+      await targetProvider.delete(destination, recursive: true);
+      return destination;
+    }
+
     Future<void> copyItem(RemoteEntry item, String destination) async {
       if (item.isDirectory) {
+        final parent = p.posix.dirname(destination);
+        final name = p.posix.basename(destination);
+        List<RemoteEntry> existing = const [];
+        try { existing = await targetProvider.listDirectory(parent); } catch (_) {}
+        final conflict = existing.where((entry) => entry.name == name).firstOrNull;
+        if (conflict != null && !conflict.isDirectory) {
+          final resolved = await resolveFileDestination(destination);
+          if (resolved == null) throw StateError('Transfer cancelled.');
+          destination = resolved;
+        }
         await targetProvider.createDirectory(destination);
         for (final child in await sourceProvider.listDirectory(item.path)) {
           await copyItem(child, p.posix.join(destination, child.name));
         }
       } else {
+        final resolved = await resolveFileDestination(destination);
+        if (resolved == null) throw StateError('Transfer cancelled.');
+        destination = resolved;
         var itemBytes = 0;
         await targetProvider.writeStream(
           destination,
@@ -1764,20 +2294,28 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
       _endpointConfigs[endpointId] ?? {'id': endpointId},
     );
     await provider.delete(sourcePath, recursive: false);
-    await _referenceWebViewKey.currentState?.refreshAfterExternalChange();
+    if (mounted) setState(() {});
     await _closeImagePreview();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLightTheme = _appSettings['theme'] == 'light';
+    final accentColor = switch (_appSettings['accent']) {
+      'blue' => const Color(0xFF2196F3),
+      'purple' => const Color(0xFF9C27B0),
+      'green' => const Color(0xFF4CAF50),
+      'orange' => const Color(0xFFFF9800),
+      _ => _heroCyan,
+    };
     final theme = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: _appBackground,
+      brightness: isLightTheme ? Brightness.light : Brightness.dark,
+      scaffoldBackgroundColor: isLightTheme ? const Color(0xFFF4F6F8) : _appBackground,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: _heroCyan,
-        brightness: Brightness.dark,
-        surface: const Color(0xFF1B2029),
+        seedColor: accentColor,
+        brightness: isLightTheme ? Brightness.light : Brightness.dark,
+        surface: isLightTheme ? Colors.white : const Color(0xFF1B2029),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: _appBackground,
@@ -1798,11 +2336,37 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            ReferenceWebViewScreen(
-              key: _referenceWebViewKey,
-              onNativeCall: _handleWebViewCall,
-              isPreviewOpen: () => _previewPath != null,
-              onPageReady: _onInitialPageReady,
+            HomeScreen(
+              providers: _availableProviders,
+              endpointConfigs: _endpointConfigs,
+              settings: _appSettings,
+              vaultEnabled: _vaultEnabled,
+              vaultUnlocked: _vaultProvider?.isUnlocked == true,
+              vaultConfigured: _vaultConfigured,
+              onOpenFile: _openEntry,
+              onEntryAction: _handleNativeEntryAction,
+              onTransfer: (source, entry, target, destination, move) =>
+                  _runWithProgress(
+                    '${move ? 'Moving' : 'Copying'} ${entry.name}',
+                    (report) => _transferBetweenProviders(
+                      source,
+                      entry.path,
+                      target,
+                      p.posix.join(destination, entry.name),
+                      move: move,
+                      onProgress: report,
+                    ),
+                  ),
+              onAddRemote: _addRemoteEndpoint,
+              onFindSmbShares: _findSmbShares,
+              onDiscoverLan: _discoverLanDevices,
+              onAddCloudFolder: _addCloudFolder,
+              onOpenSearch: _openSearch,
+              onSettingsChanged: _saveNativeSettings,
+              onRemoveRemote: _removeRemoteEndpoint,
+              onVaultToggle: _setVaultEnabled,
+              onVaultPasswordAction: _handleVaultPasswordAction,
+              onShowPermissions: _showAppPermissions,
             ),
             if (_previewPath case final previewPath?)
               Positioned.fill(
@@ -1829,6 +2393,29 @@ class _FileSpaceAppState extends State<FileSpaceApp> {
                     fit: BoxFit.contain,
                     cacheWidth: 1080,
                     filterQuality: FilterQuality.medium,
+                  ),
+                ),
+              ),
+            if (_operationLabel case final label?)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8,
+                left: 12,
+                right: 12,
+                child: Material(
+                  elevation: 8,
+                  color: const Color(0xFF232A38),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 7),
+                        LinearProgressIndicator(value: _operationProgress, minHeight: 4, color: accentColor),
+                      ],
+                    ),
                   ),
                 ),
               ),

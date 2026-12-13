@@ -1,5 +1,5 @@
 name: filespace
-description: "FileSpace Android file manager based on the supplied SolidCX Explorer prototype."
+description: "FileSpace native Android file manager built with Flutter, Dart, and Kotlin."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -53,8 +53,6 @@ dependencies:
   just_audio_background: ^0.0.1-beta.17
   share_plus: ^13.3.1
   cross_file: ^0.3.5+5
-  webview_flutter: ^4.14.1
-  webview_flutter_android: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -78,7 +76,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/solidcx_explorer.html
     - assets/branding/filespace_splash.png
 
   # To add assets to your application, add an assets section, like this:

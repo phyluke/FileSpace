@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
 
 import '../models/remote_entry.dart';
 import '../protocols/storage_provider.dart';
@@ -10,7 +11,9 @@ class SingleStorageScreen extends StatefulWidget {
   final Future<void> Function(StorageProvider provider, RemoteEntry entry)? onOpenFile;
   final Future<void> Function(StorageProvider provider, RemoteEntry entry, String action)? onEntryAction;
   final VoidCallback? onEditEndpoint;
-  final VoidCallback? onOpenDualPane;
+  final bool showHiddenFiles;
+  final String sortBy;
+  final String listLayout;
 
   const SingleStorageScreen({
     super.key,
@@ -20,7 +23,9 @@ class SingleStorageScreen extends StatefulWidget {
     this.onOpenFile,
     this.onEntryAction,
     this.onEditEndpoint,
-    this.onOpenDualPane,
+    this.showHiddenFiles = false,
+    this.sortBy = 'name',
+    this.listLayout = 'list',
   });
 
   @override
@@ -40,7 +45,7 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
     final capacity = _space;
     if (capacity == null || capacity.totalBytes <= 0) return 'Capacity unavailable';
     final freeGb = capacity.freeBytes / (1024 * 1024 * 1024);
-    return '${freeGb.toStringAsFixed(1)} GB Available Free (${(100 * capacity.freeFraction).round()}%)';
+    return '${freeGb.toStringAsFixed(2)} GB Available Free (${(100 * capacity.freeFraction).round()}%)';
   }
 
   String get _hostText => widget.endpointConfig?['host'] as String? ??
@@ -64,6 +69,17 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
     _load();
   }
 
+  @override
+  void didUpdateWidget(covariant SingleStorageScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.provider.id != widget.provider.id ||
+        oldWidget.showHiddenFiles != widget.showHiddenFiles ||
+        oldWidget.sortBy != widget.sortBy ||
+        oldWidget.listLayout != widget.listLayout) {
+      _load();
+    }
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -72,13 +88,24 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
     try {
       await widget.provider.connect();
       final items = await widget.provider.listDirectory(_currentPath);
+      final visibleItems = items.where((entry) => widget.showHiddenFiles || !entry.name.startsWith('.')).toList();
+      visibleItems.sort((left, right) {
+        final comparison = switch (widget.sortBy) {
+          'modified' => (left.modified?.compareTo(right.modified ?? DateTime.fromMillisecondsSinceEpoch(0)) ?? -1),
+          'size' => left.sizeBytes.compareTo(right.sizeBytes),
+          'type' => p.extension(left.name).compareTo(p.extension(right.name)),
+          _ => left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+        };
+        if (left.isDirectory != right.isDirectory) return left.isDirectory ? -1 : 1;
+        return comparison;
+      });
       StorageSpace? space = _space;
       try {
         space = await widget.provider.getFreeSpace();
       } catch (_) {}
       if (!mounted) return;
       setState(() {
-        _entries = items;
+        _entries = visibleItems;
         _space = space ?? _space;
         _loading = false;
       });
@@ -180,6 +207,100 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
     return '${value.toStringAsFixed(value >= 10 ? 0 : 1)} ${units[idx]}';
   }
 
+  String _entryDetails(RemoteEntry entry) {
+    final modified = entry.modified;
+    final date = modified == null
+        ? 'Date unavailable'
+        : 'Modified ${modified.toLocal().toString().substring(0, 16)}';
+    return '${entry.isDirectory ? 'Folder' : _formatSize(entry.sizeBytes)} • $date';
+  }
+
+  Future<void> _showEntryInfo(RemoteEntry entry) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(entry.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+        content: SelectableText(
+          'Type: ${entry.isDirectory ? 'Folder' : 'File'}\n'
+          'Size: ${entry.isDirectory ? '—' : _formatSize(entry.sizeBytes)}\n'
+          'Modified: ${entry.modified?.toLocal() ?? 'Unavailable'}\n'
+          'Path: ${entry.path}'
+          '${entry.permissions == null ? '' : '\nPermissions: ${entry.permissions}'}',
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+      ),
+    );
+  }
+
+  Future<void> _runEntryAction(RemoteEntry entry, String action) async {
+    if (action == 'info') {
+      await _showEntryInfo(entry);
+      return;
+    }
+    if (widget.onEntryAction != null) {
+      await widget.onEntryAction!(widget.provider, entry, action);
+      await _load();
+    } else if (action == 'delete') {
+      await widget.provider.delete(entry.path);
+      await _load();
+    }
+  }
+
+  Widget _buildGridEntry(RemoteEntry entry) {
+    final selected = _selectedPaths.contains(entry.path);
+    return Material(
+      color: selected ? const Color(0xFF173E4A) : const Color(0xFF1B202B),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onLongPress: () => setState(() => selected ? _selectedPaths.remove(entry.path) : _selectedPaths.add(entry.path)),
+        onTap: () {
+          if (selected) {
+            setState(() => _selectedPaths.remove(entry.path));
+          } else if (entry.isDirectory) {
+            _navigateTo(entry.path);
+          } else {
+            widget.onOpenFile?.call(widget.provider, entry);
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: selected ? const Color(0xFF1DA8CE) : const Color(0xFF2E3646))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              SizedBox(width: 18, height: 24, child: Checkbox(value: selected, onChanged: (value) => setState(() { if (value == true) { _selectedPaths.add(entry.path); } else { _selectedPaths.remove(entry.path); } }), visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, side: const BorderSide(color: Color(0xFF64748B)), activeColor: const Color(0xFF1DA8CE))),
+              const Spacer(),
+              _entryOptions(entry),
+            ]),
+            const Spacer(),
+            Center(child: Icon(_entryIcon(entry), color: entry.isDirectory ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8), size: 34)),
+            const SizedBox(height: 8),
+            Text(entry.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: Color(0xFFF8FAFC))),
+            const SizedBox(height: 3),
+            Text(_entryDetails(entry), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontFamily: 'monospace')),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  PopupMenuButton<String> _entryOptions(RemoteEntry entry) => PopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert, size: 20, color: Color(0xFF94A3B8)),
+        onSelected: (action) => _runEntryAction(entry, action),
+        itemBuilder: (context) => [
+          const PopupMenuItem(value: 'rename', child: Text('Rename')),
+          const PopupMenuItem(value: 'copy', child: Text('Copy to storage')),
+          const PopupMenuItem(value: 'move', child: Text('Move to storage')),
+          const PopupMenuItem(value: 'share', child: Text('Share')),
+          const PopupMenuItem(value: 'export', child: Text('Export')),
+          const PopupMenuItem(value: 'compress', child: Text('Compress to ZIP')),
+          if (entry.name.toLowerCase().endsWith('.zip')) const PopupMenuItem(value: 'extract', child: Text('Extract here')),
+          const PopupMenuDivider(),
+          const PopupMenuItem(value: 'info', child: Text('Properties / Info')),
+          const PopupMenuItem(value: 'delete', child: Text('Delete')),
+        ],
+      );
+
   IconData _entryIcon(RemoteEntry entry) {
     if (entry.isDirectory) return Icons.folder_rounded;
     final name = entry.name.toLowerCase();
@@ -215,13 +336,13 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             TextButton(onPressed: () => _openBreadcrumb(root), style: _crumbStyle, child: Text(root)),
             for (final crumb in crumbs) ...[
-              const Text('/', style: TextStyle(color: Color(0xFF64748B), fontSize: 11, fontFamily: 'monospace')),
+              const Text('/', style: TextStyle(color: Color(0xFF64748B), fontSize: 13, fontFamily: 'monospace')),
               TextButton(onPressed: () => _openBreadcrumb(crumb.path), style: _crumbStyle, child: Text(crumb.name, style: TextStyle(color: crumb == crumbs.last ? const Color(0xFF67E8F9) : const Color(0xFF94A3B8), fontWeight: crumb == crumbs.last ? FontWeight.w700 : FontWeight.w400))),
             ],
           ]),
         )),
         if (_pathHistory.isNotEmpty)
-          TextButton(onPressed: _navigateUp, style: TextButton.styleFrom(foregroundColor: const Color(0xFF1DA8CE), padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'monospace')), child: const Text('↑ Up')),
+          TextButton(onPressed: _navigateUp, style: TextButton.styleFrom(foregroundColor: const Color(0xFF1DA8CE), padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'monospace')), child: const Text('↑ Up')),
       ]),
     );
   }
@@ -231,7 +352,7 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 4),
     minimumSize: Size.zero,
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    textStyle: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
+    textStyle: const TextStyle(fontSize: 13, fontFamily: 'monospace'),
   );
 
   @override
@@ -270,13 +391,11 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
             const SizedBox(width: 7),
             Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(6)), child: Text(_protocolLabel, style: const TextStyle(fontSize: 10, color: Color(0xFFE0F7FA), fontWeight: FontWeight.w700))),
           ]),
-          Text('$_hostText${widget.endpointConfig?['port'] == null ? '' : ':${widget.endpointConfig!['port']}'} • $_capacityText', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Color(0xFFE0F7FA), fontFamily: 'monospace')),
+          Text('$_hostText${widget.endpointConfig?['port'] == null ? '' : ':${widget.endpointConfig!['port']}'} • $_capacityText', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFFE0F7FA), fontFamily: 'monospace')),
         ]),
         actions: [
           if (widget.onEditEndpoint != null)
             TextButton.icon(onPressed: widget.onEditEndpoint, icon: const Icon(Icons.settings_outlined, size: 15), label: const Text('Auth', style: TextStyle(fontSize: 12)), style: TextButton.styleFrom(foregroundColor: Colors.white, backgroundColor: Colors.white.withValues(alpha: .15))),
-          if (widget.onOpenDualPane != null)
-            TextButton(onPressed: widget.onOpenDualPane, style: TextButton.styleFrom(foregroundColor: Colors.white, backgroundColor: Colors.white.withValues(alpha: .15), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)), child: const Text('Dual-Pane')),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
@@ -288,7 +407,7 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
         width: 54,
         height: 54,
         decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF00ACC1), Color(0xFF00838F)]), shape: BoxShape.circle, boxShadow: const [BoxShadow(color: Color(0x8800838F), blurRadius: 18, offset: Offset(0, 8))]),
-        child: IconButton(onPressed: _promptCreateFolder, tooltip: 'Create New Folder', icon: const Text('+', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600, height: 1)), color: Colors.white),
+        child: IconButton(onPressed: _promptCreateFolder, tooltip: 'Create New Folder', icon: const Text('+', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, height: 1)), color: Colors.white),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -305,7 +424,19 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
                     ),
                   )
                 : _entries.isEmpty
-                ? const Center(child: Padding(padding: EdgeInsets.all(48), child: Text('Empty folder', style: TextStyle(fontSize: 12, color: Color(0xFF64748B)))))
+                ? const Center(child: Padding(padding: EdgeInsets.all(48), child: Text('Empty folder', style: TextStyle(fontSize: 14, color: Color(0xFF64748B)))))
+                : widget.listLayout == 'grid'
+                ? GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 92),
+                    itemCount: _entries.length,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: MediaQuery.sizeOf(context).width >= 700 ? 4 : 2,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 1.0,
+                    ),
+                    itemBuilder: (context, index) => _buildGridEntry(_entries[index]),
+                  )
                 : ListView.builder(
                     padding: const EdgeInsets.only(bottom: 92),
                     itemCount: _entries.length,
@@ -313,18 +444,18 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
                       final entry = _entries[index];
                       final selected = _selectedPaths.contains(entry.path);
                       return ListTile(
-                        dense: true,
+                        dense: widget.listLayout == 'compact',
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                         minLeadingWidth: 0,
                         selected: selected,
                         selectedTileColor: const Color(0x2929A8CE),
                         leading: Row(mainAxisSize: MainAxisSize.min, children: [
-                          SizedBox(width: 20, height: 30, child: Checkbox(value: selected, onChanged: (value) => setState(() { if (value == true) { _selectedPaths.add(entry.path); } else { _selectedPaths.remove(entry.path); } }), visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, side: const BorderSide(color: Color(0xFF64748B)), activeColor: const Color(0xFF1DA8CE))),
+                          SizedBox(width: 18, height: 30, child: Checkbox(value: selected, onChanged: (value) => setState(() { if (value == true) { _selectedPaths.add(entry.path); } else { _selectedPaths.remove(entry.path); } }), visualDensity: VisualDensity.compact, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap, side: const BorderSide(color: Color(0xFF64748B)), activeColor: const Color(0xFF1DA8CE))),
                           const SizedBox(width: 8),
-                          Icon(_entryIcon(entry), color: entry.isDirectory ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8), size: 23),
+                          Icon(_entryIcon(entry), color: entry.isDirectory ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8), size: 30),
                         ]),
-                        title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFFF8FAFC))),
-                        subtitle: Padding(padding: const EdgeInsets.only(top: 2), child: Text(entry.isDirectory ? 'Folder' : _formatSize(entry.sizeBytes), style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontFamily: 'monospace'))),
+                        title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: widget.listLayout == 'compact' ? 16 : 18, fontWeight: FontWeight.w500, color: const Color(0xFFF8FAFC))),
+                        subtitle: Padding(padding: const EdgeInsets.only(top: 2), child: Text(_entryDetails(entry), style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8), fontFamily: 'monospace'))),
                         onLongPress: () => setState(() { if (selected) { _selectedPaths.remove(entry.path); } else { _selectedPaths.add(entry.path); } }),
                         onTap: selected
                             ? () => setState(() => _selectedPaths.remove(entry.path))
@@ -333,29 +464,7 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
                                 : widget.onOpenFile == null
                                     ? null
                                     : () => widget.onOpenFile!(widget.provider, entry),
-                        trailing: PopupMenuButton<String>(
-                          onSelected: (action) async {
-                            if (widget.onEntryAction != null) {
-                              await widget.onEntryAction!(widget.provider, entry, action);
-                              await _load();
-                            } else if (action == 'delete') {
-                              await widget.provider.delete(entry.path);
-                              await _load();
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                            const PopupMenuItem(value: 'copy', child: Text('Copy to storage')),
-                            const PopupMenuItem(value: 'move', child: Text('Move to storage')),
-                            const PopupMenuItem(value: 'share', child: Text('Share')),
-                            const PopupMenuItem(value: 'export', child: Text('Export')),
-                            const PopupMenuItem(value: 'compress', child: Text('Compress to ZIP')),
-                            if (entry.name.toLowerCase().endsWith('.zip'))
-                              const PopupMenuItem(value: 'extract', child: Text('Extract here')),
-                            const PopupMenuDivider(),
-                            const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                          ],
-                        ),
+                        trailing: _entryOptions(entry),
                       );
                     },
                   ),
@@ -367,9 +476,9 @@ class _SingleStorageScreenState extends State<SingleStorageScreen> {
               border: Border(top: BorderSide(color: Color(0xFF2E3646))),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Expanded(child: Text('${_entries.length} items • ${widget.endpointConfig?['dialect'] ?? (widget.provider.id == 'local-internal' ? 'Android shared storage' : 'Storage')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontFamily: 'monospace'))),
+              Expanded(child: Text('${_entries.length} items • ${widget.endpointConfig?['dialect'] ?? (widget.provider.id == 'local-internal' ? 'Android shared storage' : 'Storage')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13, fontFamily: 'monospace'))),
               const SizedBox(width: 12),
-              Flexible(child: Text(_capacityText, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.w700, fontFamily: 'monospace'))),
+              Flexible(child: Text(_capacityText, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF34D399), fontSize: 13, fontWeight: FontWeight.w700, fontFamily: 'monospace'))),
             ]),
           ),
         ],
