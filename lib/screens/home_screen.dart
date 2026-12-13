@@ -1,0 +1,1230 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../models/remote_entry.dart';
+import '../protocols/storage_provider.dart';
+import '../widgets/storage_ring.dart';
+import 'dual_pane_screen.dart';
+import 'single_storage_screen.dart';
+
+const _appBg = Color(0xFF12151C);
+const _surface = Color(0xFF1B202B);
+const _card = Color(0xFF232A38);
+const _subtleBorder = Color(0xFF2E3646);
+const _cyan = Color(0xFF1DA8CE);
+
+class HomeScreen extends StatefulWidget {
+  final List<StorageProvider> providers;
+  final Map<String, Map<String, dynamic>> endpointConfigs;
+  final Future<void> Function(StorageProvider provider, RemoteEntry entry)? onOpenFile;
+  final Future<void> Function(StorageProvider provider, RemoteEntry entry, String action)? onEntryAction;
+  final Future<void> Function(StorageProvider source, RemoteEntry entry, StorageProvider target, String destination, bool move)? onTransfer;
+  final Future<void> Function(Map<String, dynamic> config, String password, String privateKey)? onAddRemote;
+  final Future<List<String>> Function(String host, String username, String password, String domain)? onFindSmbShares;
+  final Future<List<Map<String, dynamic>>> Function()? onDiscoverLan;
+
+  const HomeScreen({
+    super.key,
+    required this.providers,
+    this.endpointConfigs = const {},
+    this.onOpenFile,
+    this.onEntryAction,
+    this.onTransfer,
+    this.onAddRemote,
+    this.onFindSmbShares,
+    this.onDiscoverLan,
+  });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final Map<String, StorageSpace> _spaces = {};
+  bool _loading = true;
+  int _tab = 0;
+  final Set<int> _visitedTabs = {0};
+  String _scope = 'all';
+  String _filter = 'ALL';
+  String? _selectedTopologyId;
+  List<Map<String, dynamic>> _discoveredLanDevices = [];
+  bool _lanScanPerformed = false;
+  String? _leftPaneProviderId;
+  String? _rightPaneProviderId;
+  final GlobalKey _workspaceKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshSpace();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.providers.length != widget.providers.length) _refreshSpace();
+  }
+
+  Future<void> _refreshSpace() async {
+    if (mounted) setState(() => _loading = true);
+    final spaces = <String, StorageSpace>{};
+    for (final provider in widget.providers.where((p) => p.id != 'local-root')) {
+      try {
+        spaces[provider.id] = await provider.getFreeSpace();
+      } catch (_) {
+        // Keep showing the connected endpoint even when its capacity is unknown.
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _spaces
+        ..clear()
+        ..addAll(spaces);
+      _loading = false;
+    });
+  }
+
+  List<StorageProvider> get _networkProviders => widget.providers
+      .where((p) => p.id != 'local-internal' && p.id != 'local-root')
+      .toList();
+
+  List<String> get _ringScopes => [
+    'all',
+    if (_networkProviders.isNotEmpty) 'network',
+    ..._networkProviders.map((provider) => provider.id),
+    if (widget.providers.any((provider) => provider.id == 'local-internal')) 'local',
+  ];
+
+  void _nextRingScope() {
+    final scopes = _ringScopes;
+    final index = scopes.indexOf(_scope);
+    setState(() => _scope = scopes[(index + 1) % scopes.length]);
+  }
+
+  void _selectTab(int index) {
+    setState(() {
+      _tab = index;
+      _visitedTabs.add(index);
+    });
+  }
+
+  List<StorageProvider> get _scopeProviders {
+    if (_scope == 'local') {
+      return widget.providers.where((p) => p.id == 'local-internal').toList();
+    }
+    if (_scope == 'network') return _networkProviders;
+    final selected = widget.providers.where((p) => p.id == _scope).toList();
+    if (selected.isNotEmpty) return selected;
+    return widget.providers.where((p) => p.id == 'local-internal' || _networkProviders.contains(p)).toList();
+  }
+
+  StorageSpace get _scopeSpace {
+    var total = 0;
+    var free = 0;
+    for (final provider in _scopeProviders) {
+      final space = _spaces[provider.id];
+      if (space == null) continue;
+      total += space.totalBytes;
+      free += space.freeBytes;
+    }
+    return StorageSpace(totalBytes: total, freeBytes: math.min(total, free).toInt());
+  }
+
+  String _bytes(int bytes, {bool compact = false}) {
+    if (bytes <= 0) return compact ? '0 GB' : '—';
+    const gb = 1024 * 1024 * 1024;
+    const mb = 1024 * 1024;
+    if (bytes >= gb) return '${(bytes / gb).toStringAsFixed(1)} GB';
+    return '${(bytes / mb).toStringAsFixed(0)} MB';
+  }
+
+  String _gigabytes(int bytes, {int decimals = 1}) =>
+      (bytes / (1024 * 1024 * 1024)).toStringAsFixed(decimals);
+
+  Widget _remoteField(String label, TextEditingController controller, {bool obscure = false, TextInputType? keyboardType, String? hint, int maxLines = 1}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .5, color: Color(0xFF94A3B8))),
+          const SizedBox(height: 5),
+          TextField(
+            controller: controller,
+            obscureText: obscure,
+            keyboardType: keyboardType,
+            maxLines: obscure ? 1 : maxLines,
+            style: const TextStyle(fontSize: 13, color: Colors.white),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: true,
+              fillColor: _card,
+              hintText: hint,
+              hintStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF3D485E))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cyan, width: 1.4)),
+            ),
+          ),
+        ],
+      );
+
+  Future<void> _showAddRemote({Map<String, dynamic>? initial}) async {
+    final name = TextEditingController(text: initial?['name'] as String? ?? '');
+    final host = TextEditingController(text: initial?['host'] as String? ?? '');
+    final share = TextEditingController(text: initial?['share'] as String? ?? '');
+    final username = TextEditingController(text: initial?['username'] as String? ?? '');
+    final password = TextEditingController();
+    final privateKey = TextEditingController();
+    final domain = TextEditingController(text: initial?['domain'] as String? ?? '');
+    final fingerprint = TextEditingController(text: initial?['knownHostFingerprint'] as String? ?? '');
+    final mountPath = TextEditingController(text: initial?['mountPath'] as String? ?? '/');
+    final port = TextEditingController(text: '${initial?['port'] ?? 445}');
+    var protocol = initial?['protocol'] as String? ?? 'SMB';
+    var authMode = initial?['authMode'] as String? ?? 'password';
+    var route = initial?['route'] as String? ?? 'LAN';
+    if (!const {'password', 'guest', 'ssh_key'}.contains(authMode) || (protocol != 'SFTP' && authMode == 'ssh_key')) authMode = 'password';
+    if (!const {'LAN', 'VPN', 'WAN'}.contains(route)) route = 'LAN';
+    var encryption = initial?['encryption'] as bool? ?? protocol == 'WebDAV';
+    var passive = initial?['passive'] != false;
+    var explicitTls = initial?['explicitTls'] == true;
+    var advancedOpen = false;
+    var findingShares = false;
+    List<String> availableShares = [];
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => Dialog(
+          backgroundColor: _surface,
+          insetPadding: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFF3D485E))),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 500, maxHeight: MediaQuery.sizeOf(dialogContext).height * .78),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF00ACC1), Color(0xFF00838F)],
+                  ),
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(18),
+                  ),
+                ),
+                child: Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(initial == null ? 'Add NAS / Remote Storage' : 'Edit ${initial['name'] ?? 'Storage'}', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    const Text('Authentication & Advanced Protocol Parameters', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                  ])),
+                  IconButton(onPressed: () => Navigator.pop(dialogContext), tooltip: 'Close', icon: const Icon(Icons.close, color: Colors.white, size: 20)),
+                ]),
+              ),
+              Flexible(child: SingleChildScrollView(
+                padding: const EdgeInsets.all(18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+                  const Text('PROTOCOL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .5, color: Color(0xFF94A3B8))),
+                  const SizedBox(height: 5),
+                  DropdownButtonFormField<String>(
+                    initialValue: protocol,
+                    decoration: InputDecoration(isDense: true, filled: true, fillColor: _card, contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF3D485E))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cyan, width: 1.4))),
+                    items: const ['SMB', 'FTP', 'FTPS', 'SFTP', 'WebDAV'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                    onChanged: (value) => setDialogState(() {
+                      protocol = value!;
+                      port.text = switch (protocol) {'SMB' => '445', 'FTP' => '21', 'FTPS' => '990', 'SFTP' => '22', _ => '443'};
+                      if (initial?['encryption'] == null) encryption = protocol == 'WebDAV';
+                      if (protocol == 'SFTP' && authMode == 'guest') authMode = 'password';
+                      if (protocol != 'SFTP' && authMode == 'ssh_key') authMode = 'password';
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('NETWORK ROUTE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .5, color: Color(0xFF94A3B8))),
+                  const SizedBox(height: 5),
+                  DropdownButtonFormField<String>(
+                    initialValue: route,
+                    decoration: InputDecoration(isDense: true, filled: true, fillColor: _card, contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF3D485E))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cyan, width: 1.4))),
+                    items: const [DropdownMenuItem(value: 'LAN', child: Text('Direct LAN (192.168.x.x)')), DropdownMenuItem(value: 'VPN', child: Text('WireGuard / Tailscale VPN')), DropdownMenuItem(value: 'WAN', child: Text('External WAN / Cloud TLS'))],
+                    onChanged: (value) => setDialogState(() => route = value ?? 'LAN'),
+                  ),
+                  const SizedBox(height: 12),
+                  _remoteField('Storage Name', name),
+                  const SizedBox(height: 12),
+                  _remoteField('Host or Address', host),
+                  const SizedBox(height: 12),
+                  if (protocol == 'SMB')
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(child: _remoteField('Port', port, keyboardType: TextInputType.number)),
+                      const SizedBox(width: 10),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('SMB SHARE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: .5, color: Color(0xFF94A3B8))),
+                        const SizedBox(height: 5),
+                        if (availableShares.isEmpty)
+                          TextField(controller: share, style: const TextStyle(fontSize: 13, color: Colors.white), decoration: InputDecoration(isDense: true, hintText: 'Share name', filled: true, fillColor: _card, contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF3D485E))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _cyan, width: 1.4)))),
+                        if (availableShares.isNotEmpty)
+                          DropdownButtonFormField<String>(initialValue: availableShares.contains(share.text) ? share.text : null, decoration: InputDecoration(isDense: true, filled: true, fillColor: _card, contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF3D485E)))), items: [for (final item in availableShares) DropdownMenuItem(value: item, child: Text(item))], onChanged: (value) => share.text = value ?? ''),
+                      ])),
+                    ])
+                  else
+                    _remoteField('Port', port, keyboardType: TextInputType.number),
+                  if (protocol == 'SMB') ...[
+                    const SizedBox(height: 6),
+                    Align(alignment: Alignment.centerRight, child: TextButton(onPressed: findingShares || widget.onFindSmbShares == null ? null : () async {
+                      setDialogState(() => findingShares = true);
+                      try {
+                        final found = await widget.onFindSmbShares!.call(host.text.trim(), authMode == 'guest' ? '' : username.text.trim(), password.text, domain.text.trim());
+                        if (dialogContext.mounted) setDialogState(() { availableShares = found; findingShares = false; });
+                      } catch (error) {
+                        if (dialogContext.mounted) setDialogState(() => findingShares = false);
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not find SMB shares: $error')));
+                      }
+                    }, style: TextButton.styleFrom(foregroundColor: const Color(0xFFCBD5E1), textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)), child: Text(findingShares ? 'Finding shares…' : 'Find Shares'))),
+                  ],
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: const Color(0xA612151C), border: Border.all(color: _subtleBorder), borderRadius: BorderRadius.circular(12)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Row(children: [
+                        const Expanded(child: Text('AUTHENTICATION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF38BDF8)))),
+                        DropdownButton<String>(
+                          value: authMode,
+                          underline: const SizedBox.shrink(),
+                          isDense: true,
+                          dropdownColor: _surface,
+                          style: const TextStyle(fontSize: 12, color: Colors.white),
+                          items: [
+                            const DropdownMenuItem(value: 'password', child: Text('Username & Password')),
+                            if (protocol == 'SFTP') const DropdownMenuItem(value: 'ssh_key', child: Text('SSH Private Key')),
+                            const DropdownMenuItem(value: 'guest', child: Text('Guest / Anonymous')),
+                          ],
+                          onChanged: (value) => setDialogState(() => authMode = value ?? 'password'),
+                        ),
+                      ]),
+                      if (authMode != 'guest') ...[
+                        const SizedBox(height: 10),
+                        _remoteField('Username', username, hint: 'admin'),
+                        const SizedBox(height: 10),
+                        _remoteField(authMode == 'ssh_key' ? 'Key Passphrase' : 'Password', password, obscure: true, hint: initial == null ? null : 'Leave blank to keep the saved credential'),
+                      ],
+                      if (protocol == 'SMB') ...[
+                        const SizedBox(height: 10),
+                        _remoteField('Windows Domain / Workgroup (Optional)', domain, hint: 'WORKGROUP'),
+                      ],
+                      if (protocol == 'SFTP') ...[
+                        const SizedBox(height: 10),
+                        _remoteField('Trusted SFTP Host Fingerprint', fingerprint, hint: 'SHA256 fingerprint'),
+                        if (authMode == 'ssh_key') ...[
+                          const SizedBox(height: 10),
+                          _remoteField('SSH Private Key (PEM / OpenSSH)', privateKey, hint: initial == null ? 'Paste the private key; stored securely on this device' : 'Leave blank to keep the saved key', maxLines: 5, keyboardType: TextInputType.multiline),
+                        ],
+                      ],
+                    ]),
+                  ),
+                  const SizedBox(height: 12),
+                  StatefulBuilder(builder: (context, setOptionsState) => Container(
+                    decoration: BoxDecoration(color: _card, border: Border.all(color: _subtleBorder), borderRadius: BorderRadius.circular(11)),
+                    child: Column(children: [
+                      ListTile(
+                        dense: true,
+                        title: const Text('Advanced Options (Root Path, Encryption)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        trailing: Icon(advancedOpen ? Icons.remove : Icons.add, color: const Color(0xFF38BDF8)),
+                        onTap: () => setOptionsState(() => advancedOpen = !advancedOpen),
+                      ),
+                      if (advancedOpen) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), child: Column(children: [
+                        _remoteField('Remote Root / Mount Path', mountPath),
+                        if (protocol == 'SMB' || protocol == 'WebDAV') SwitchListTile(contentPadding: EdgeInsets.zero, dense: true, title: const Text('Encryption / TLS', style: TextStyle(fontSize: 12)), value: encryption, onChanged: (value) => setOptionsState(() => encryption = value)),
+                        if (protocol == 'FTPS') SwitchListTile(contentPadding: EdgeInsets.zero, dense: true, title: const Text('Explicit TLS', style: TextStyle(fontSize: 12)), value: explicitTls, onChanged: (value) => setOptionsState(() => explicitTls = value)),
+                        if (protocol == 'FTP' || protocol == 'FTPS') SwitchListTile(contentPadding: EdgeInsets.zero, dense: true, title: const Text('Passive FTP', style: TextStyle(fontSize: 12)), value: passive, onChanged: (value) => setOptionsState(() => passive = value)),
+                      ])),
+                    ]),
+                  )),
+                ]),
+              )),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                decoration: const BoxDecoration(color: Color(0xBF232A38), border: Border(top: BorderSide(color: _subtleBorder)), borderRadius: BorderRadius.vertical(bottom: Radius.circular(18))),
+                child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+                  const SizedBox(width: 8),
+                  FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, {
+                'name': name.text.trim(), 'host': host.text.trim(),
+                'share': share.text.trim(), 'username': authMode == 'guest' ? '' : username.text.trim(),
+                'password': authMode == 'guest' ? '' : password.text,
+                'privateKey': authMode == 'ssh_key' ? privateKey.text : '',
+                'mountPath': mountPath.text.trim(), 'domain': domain.text.trim(),
+                'authMode': authMode, 'encryption': encryption,
+                'passive': passive, 'explicitTls': explicitTls,
+                'knownHostFingerprint': fingerprint.text.trim(),
+                'port': int.tryParse(port.text) ?? 0, 'protocol': protocol,
+                'route': route,
+                if (initial?['id'] != null) 'id': initial!['id'],
+              }),
+                    child: Text(initial == null ? 'Connect' : 'Save connection'),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    name.dispose();
+    host.dispose();
+    share.dispose();
+    username.dispose();
+    password.dispose();
+    privateKey.dispose();
+    domain.dispose();
+    fingerprint.dispose();
+    mountPath.dispose();
+    port.dispose();
+    if (result == null || result['name'] == '' || result['host'] == '') return;
+    final secret = result.remove('password') as String;
+    final key = result.remove('privateKey') as String;
+    result['id'] ??= 'remote-${DateTime.now().microsecondsSinceEpoch}';
+    try {
+      await widget.onAddRemote?.call(result, secret, key);
+      await _refreshSpace();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not connect: $error')));
+    }
+  }
+
+  Future<void> _showLanDevices() async {
+    try {
+      final devices = await widget.onDiscoverLan?.call() ?? [];
+      if (!mounted) return;
+      setState(() {
+        _discoveredLanDevices = devices;
+        _lanScanPerformed = true;
+      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Network scan failed: $error')));
+    }
+  }
+
+  void _openStorage(StorageProvider provider) {
+    Navigator.push(context, MaterialPageRoute<void>(
+      builder: (_) => SingleStorageScreen(
+        provider: provider,
+        initialPath: widget.endpointConfigs[provider.id]?['mountPath'] as String? ?? (provider.id == 'local-internal' ? '/storage/emulated/0' : provider.id == 'local-root' ? '/' : ''),
+        endpointConfig: widget.endpointConfigs[provider.id],
+        onOpenFile: widget.onOpenFile,
+        onEntryAction: widget.onEntryAction,
+        onEditEndpoint: widget.endpointConfigs[provider.id] == null || widget.endpointConfigs[provider.id]!['protocol'] == 'CLOUD'
+            ? null
+            : () => _editEndpointFromStorage(provider, widget.endpointConfigs[provider.id]!),
+        onOpenDualPane: () {
+          Navigator.of(context).pop();
+          setState(() {
+            _rightPaneProviderId = provider.id;
+            _tab = 1;
+            _visitedTabs.add(1);
+          });
+        },
+      ),
+    ));
+  }
+
+  Future<void> _editEndpointFromStorage(StorageProvider provider, Map<String, dynamic> config) async {
+    await _showAddRemote(initial: config);
+    if (!mounted) return;
+    final updated = widget.providers.where((candidate) => candidate.id == provider.id).firstOrNull;
+    if (updated == null || identical(updated, provider)) return;
+    Navigator.of(context).pop();
+    _openStorage(updated);
+  }
+
+  void _mountTopologyProvider(StorageProvider provider, int pane) {
+    setState(() {
+      if (pane == 0) {
+        _leftPaneProviderId = provider.id;
+      } else {
+        _rightPaneProviderId = provider.id;
+      }
+      _tab = 1;
+      _visitedTabs.add(1);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final network = _networkProviders;
+    final scope = _scopeSpace;
+    final freePercent = scope.totalBytes > 0
+        ? (100 * scope.freeFraction).round()
+        : 0;
+    final heroHeight = MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).top -
+        MediaQuery.paddingOf(context).bottom;
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: _appBg,
+      drawer: _buildDrawer(),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: _appBg,
+              borderRadius: BorderRadius.all(Radius.circular(8)),
+              border: Border(
+                left: BorderSide(color: Color(0x0DFFFFFF)),
+                right: BorderSide(color: Color(0x0DFFFFFF)),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: _buildHero(heroHeight, network, scope, freePercent)),
+                SliverPersistentHeader(
+                  key: _workspaceKey,
+                  pinned: true,
+                  delegate: _WorkspaceTabsDelegate(
+                    selected: _tab,
+                    onSelect: _selectTab,
+                  ),
+                ),
+                SliverToBoxAdapter(child: _buildWorkspace()),
+                const SliverToBoxAdapter(child: _Footer()),
+              ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHero(double height, List<StorageProvider> network, StorageSpace space, int percent) {
+    return Container(
+      height: height,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF00ACC1), Color(0xFF0097A7), Color(0xFF00838F)],
+        ),
+        boxShadow: [BoxShadow(color: Colors.black38, blurRadius: 28, offset: Offset(0, 8))],
+      ),
+      child: Column(
+        children: [
+          _buildTopBar(),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 860),
+                  child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _scopePill('all', 'All Combined'),
+                      if (network.isNotEmpty) _scopePill('network', 'Pooled Network'),
+                      for (final provider in network)
+                        _scopePill(provider.id, provider.label),
+                      _scopePill('local', 'Internal Storage'),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  LayoutBuilder(builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 680;
+                    final ring = StorageRing(
+                      freeFraction: space.freeFraction,
+                      centerTitle: '$percent',
+                      centerSuffix: '%',
+                      centerSubtitle: '${_gigabytes(space.freeBytes, decimals: 0)} GB / ${_gigabytes(space.totalBytes, decimals: 0)} GB',
+                      centerLabel: _scopeLabel(),
+                      activeColor: Colors.white,
+                      trackColor: Colors.white24,
+                      size: constraints.maxWidth >= 680 ? 204 : 176,
+                      strokeWidth: 11,
+                      centerTitleSize: 38,
+                      centerSuffixSize: 17,
+                    );
+                    final summary = _buildBreakdown(space);
+                    if (wide) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            ring,
+                            const SizedBox(width: 36),
+                            Flexible(child: summary),
+                          ],
+                        ),
+                      );
+                    }
+                    return Column(mainAxisSize: MainAxisSize.min, children: [ring, const SizedBox(height: 22), summary]);
+                  }),
+                  const SizedBox(height: 18),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    for (var index = 0; index < _ringScopes.length; index++) ...[
+                      if (index > 0) const SizedBox(width: 7),
+                      GestureDetector(
+                        onTap: () => setState(() => _scope = _ringScopes[index]),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: _ringScopes[index] == _scope ? 22 : 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: _ringScopes[index] == _scope ? Colors.white : Colors.white38,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _buildHeroFooter(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar() => Padding(
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width >= 680 ? 24 : 14,
+          MediaQuery.sizeOf(context).width >= 680 ? 14 : 12,
+          MediaQuery.sizeOf(context).width >= 680 ? 24 : 14,
+          MediaQuery.sizeOf(context).width >= 680 ? 14 : 12,
+        ),
+        child: Row(children: [
+          _glassButton(Icons.menu, 'Open navigation', onPressed: _showNavigation),
+          const SizedBox(width: 8),
+          Flexible(child: Text('SolidCX Explorer', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: MediaQuery.sizeOf(context).width >= 680 ? 20 : MediaQuery.sizeOf(context).width >= 440 ? 17 : 16, letterSpacing: -.16, fontWeight: FontWeight.w700, color: Colors.white))),
+          const SizedBox(width: 6),
+          if (MediaQuery.sizeOf(context).width >= 680)
+            const _ProtocolBadge(),
+          const Spacer(),
+          OutlinedButton(
+            onPressed: () => _selectTab(1),
+            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54), backgroundColor: Colors.white.withValues(alpha: .15), padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 680 ? 13 : 9, vertical: MediaQuery.sizeOf(context).width >= 680 ? 8 : 7), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)), textStyle: TextStyle(fontSize: MediaQuery.sizeOf(context).width >= 680 ? 12 : 11, fontWeight: FontWeight.w600)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.view_week_outlined, size: 15),
+              if (MediaQuery.sizeOf(context).width >= 440) ...[
+                const SizedBox(width: 5),
+                const Text('Dual-Pane'),
+              ],
+            ]),
+          ),
+          const SizedBox(width: 6),
+          FilledButton(
+            onPressed: _showAddRemote,
+            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF006064), padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width >= 680 ? 13 : 10, vertical: MediaQuery.sizeOf(context).width >= 680 ? 8 : 7), minimumSize: const Size(0, 0), tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)), textStyle: TextStyle(fontSize: MediaQuery.sizeOf(context).width >= 680 ? 12 : 11, fontWeight: FontWeight.w700)),
+            child: const Text('+ Add NAS'),
+          ),
+        ]),
+      );
+
+  Widget _glassButton(IconData icon, String tooltip, {VoidCallback? onPressed}) => IconButton(
+        onPressed: onPressed,
+        tooltip: tooltip,
+        icon: Icon(icon, color: Colors.white, size: 20),
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11), side: const BorderSide(color: Colors.white38))),
+      );
+
+  Widget _scopePill(String id, String label) {
+    final active = _scope == id;
+    return TextButton(
+      onPressed: () => setState(() => _scope = id),
+      style: TextButton.styleFrom(
+        foregroundColor: active ? const Color(0xFF006064) : Colors.white,
+        backgroundColor: active ? Colors.white : Colors.black.withValues(alpha: .20),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: const StadiumBorder(),
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+    );
+  }
+
+  Widget _buildBreakdown(StorageSpace space) {
+    final networkScope = _scope == 'network' || _networkProviders.any((p) => p.id == _scope);
+    final heading = _scope == 'network'
+        ? 'Pooled Network Storage Breakdown'
+        : _scope == 'local'
+            ? 'Local Storage Free Space'
+            : _networkProviders.any((p) => p.id == _scope)
+                ? '${_networkProviders.firstWhere((p) => p.id == _scope).label} Breakdown'
+                : 'All Combined Free Space (Network + Local)';
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 390),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(heading.toUpperCase(), style: const TextStyle(fontSize: 11, letterSpacing: .5, fontWeight: FontWeight.w700, color: Color(0xFFE0F7FA)), maxLines: 2, overflow: TextOverflow.ellipsis)),
+          TextButton(onPressed: _nextRingScope, style: TextButton.styleFrom(minimumSize: Size.zero, padding: EdgeInsets.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, visualDensity: VisualDensity.compact), child: const Text('Next Slide →', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, decoration: TextDecoration.underline))),
+        ]),
+        Container(height: 1, margin: const EdgeInsets.only(top: 6, bottom: 2), color: Colors.white.withValues(alpha: .22)),
+        _statRow('Available Free Space', '${_gigabytes(space.freeBytes)} GB', const Color(0xFF6EE7B7), bold: true),
+        _statRow('Media & ISOs', '—', const Color(0xFFFCD34D)),
+        _statRow('Backups & Archives', '—', const Color(0xFFD8B4FE)),
+        _statRow('Protocol / App Cache', '—', const Color(0xFFFDA4AF)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: OutlinedButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cache cleanup is not available yet.'))), style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), backgroundColor: Colors.white12, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))), child: const Text('CLEAN CACHE', style: TextStyle(fontSize: 12, letterSpacing: .72, fontWeight: FontWeight.w700)))),
+          const SizedBox(width: 10),
+          FilledButton(onPressed: () => _openStorage(_scopeProviders.firstOrNull ?? widget.providers.first), style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF006064), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)), child: const Text('Browse Files', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+        ]),
+        if (networkScope && _loading) const LinearProgressIndicator(minHeight: 2, color: Colors.white),
+      ]),
+    );
+  }
+
+  String _scopeLabel() {
+    if (_scope == 'local') return 'Local Free';
+    if (_scope == 'network') return 'Network Free';
+    for (final provider in _networkProviders) {
+      if (provider.id == _scope) return '${provider.label} Free';
+    }
+    return 'All Combined Free';
+  }
+
+  Widget _statRow(String label, String value, Color color, {bool bold = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: Colors.white, fontWeight: bold ? FontWeight.w700 : FontWeight.w400))),
+          Text(value, style: TextStyle(fontSize: 13, color: bold ? const Color(0xFFD1FAE5) : Colors.white, fontFamily: 'monospace', fontWeight: FontWeight.w600)),
+        ]),
+      );
+
+  Widget _buildHeroFooter() => SizedBox(
+        height: 65,
+        width: double.infinity,
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: 8,
+              child: TextButton.icon(
+                onPressed: () {
+                  final workspaceContext = _workspaceKey.currentContext;
+                  if (workspaceContext != null) {
+                    Scrollable.ensureVisible(
+                      workspaceContext,
+                      duration: const Duration(milliseconds: 350),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.keyboard_arrow_down, size: 13),
+                label: const Text('SCROLL FOR OVERVIEW, EXPLORER & TOPOLOGY'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.black26,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                  textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: .4),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -1,
+              height: 26,
+              child: CustomPaint(painter: _WavePainter()),
+            ),
+          ],
+        ),
+      );
+
+  void _showNavigation() => _scaffoldKey.currentState?.openDrawer();
+
+  Widget _buildDrawer() => Drawer(
+        width: math.min(290.0, MediaQuery.sizeOf(context).width * .85).toDouble(),
+        backgroundColor: _surface,
+        child: SafeArea(
+          child: ListView(padding: EdgeInsets.zero, children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF00ACC1), Color(0xFF00838F)])),
+              child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(Icons.dns_outlined, color: Colors.white, size: 30), Text('SOLIDCX VFS', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))]),
+                SizedBox(height: 14),
+                Text('SolidCX Explorer', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                SizedBox(height: 2),
+                Text('Dual-Pane & Protocol Mesh', style: TextStyle(color: Colors.white70, fontSize: 11)),
+              ]),
+            ),
+            const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 6), child: Text('DEVICE STORAGE', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))),
+            for (final provider in widget.providers.where((p) => p.id == 'local-internal' || p.id == 'local-root'))
+              ListTile(
+                leading: CircleAvatar(backgroundColor: provider.id == 'local-root' ? const Color(0x33EF5350) : const Color(0x3329B6F6), child: Icon(provider.id == 'local-root' ? Icons.folder_special_outlined : Icons.sd_storage_outlined, color: provider.id == 'local-root' ? const Color(0xFFF87171) : const Color(0xFF38BDF8), size: 19)),
+                title: Text(provider.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                subtitle: Text(provider.id == 'local-root' ? '/system • /data • /mnt' : '/storage/emulated/0', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                trailing: provider.id == 'local-root' ? const Text('SU', style: TextStyle(color: Color(0xFFFCA5A5), fontSize: 10, fontWeight: FontWeight.w700)) : Text(_bytes(_spaces[provider.id]?.freeBytes ?? 0), style: const TextStyle(color: Color(0xFF34D399), fontSize: 10)),
+                onTap: () { Navigator.pop(context); _openStorage(provider); },
+              ),
+            const Divider(color: _subtleBorder),
+            const Padding(padding: EdgeInsets.fromLTRB(16, 6, 16, 6), child: Text('NETWORK & CLOUD MOUNTS', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))),
+            for (final provider in _networkProviders)
+              ListTile(leading: const Icon(Icons.circle, size: 10, color: Color(0xFF34D399)), title: Text(provider.label, style: const TextStyle(fontSize: 12)), subtitle: Text(provider.id, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))), trailing: Text(_bytes(_spaces[provider.id]?.freeBytes ?? 0), style: const TextStyle(fontSize: 10, color: Color(0xFF34D399))), onTap: () { Navigator.pop(context); _openStorage(provider); }),
+            const Divider(color: _subtleBorder),
+            const Padding(padding: EdgeInsets.fromLTRB(16, 6, 16, 6), child: Text('WORKSPACES', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1))),
+            for (var i = 0; i < 3; i++)
+              ListTile(title: Text(['Overview & Free Space Ring', 'Dual-Pane Explorer', 'Protocol Topology Map'][i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)), onTap: () { Navigator.pop(context); _selectTab(i); }),
+            ListTile(leading: const Icon(Icons.add_link, color: Color(0xFF38BDF8)), title: const Text('Add NAS / Remote Storage', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.w700)), onTap: () { Navigator.pop(context); _showAddRemote(); }),
+          ]),
+        ),
+      );
+
+  Widget _buildWorkspace() => ConstrainedBox(
+        constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * .74),
+        child: Padding(
+          padding: EdgeInsets.all(MediaQuery.sizeOf(context).width >= 640 ? 22 : 16),
+          child: Stack(children: [
+            for (var index = 0; index < 3; index++)
+              if (_visitedTabs.contains(index))
+                Visibility(visible: _tab == index, maintainState: true, child: _tabContent(index)),
+          ]),
+        ),
+      );
+
+  Widget _tabContent(int index) => switch (index) {
+        0 => _buildOverview(),
+        1 => _buildExplorer(),
+        _ => _buildTopology(),
+      };
+
+  Widget _buildOverview() {
+    final entries = widget.providers.where((p) => p.id != 'local-root').where((p) => switch (_filter) {
+      'NETWORK' => p.id != 'local-internal',
+      'DEVICE' => p.id == 'local-internal',
+      _ => true,
+    }).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 12, children: [
+        const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('CONFIGURED STORAGE NODES', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .8, color: Color(0xFFCBD5E1))),
+          SizedBox(height: 4),
+          Text('Click any storage card to browse its folders right here, or click the gear icon to edit NAS auth & SMB settings.', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+        ]),
+        Wrap(spacing: 6, children: [for (final filter in ['ALL', 'NETWORK', 'DEVICE']) _filterPill(filter)]),
+      ]),
+      const SizedBox(height: 16),
+      LayoutBuilder(builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth >= 960 ? 3 : constraints.maxWidth >= 640 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: entries.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: crossAxisCount, crossAxisSpacing: 14, mainAxisSpacing: 14, mainAxisExtent: 160),
+          itemBuilder: (context, index) => _endpointCard(entries[index]),
+        );
+      }),
+    ]);
+  }
+
+  Widget _filterPill(String filter) {
+    final active = _filter == filter;
+    return OutlinedButton(
+      onPressed: () => setState(() => _filter = filter),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: active ? const Color(0xFF67E8F9) : const Color(0xFF94A3B8),
+        backgroundColor: active ? const Color(0x2E1DA8CE) : _surface,
+        side: BorderSide(color: active ? const Color(0x731DA8CE) : _subtleBorder),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+      child: Text(filter == 'NETWORK' ? 'Network / Cloud' : filter[0] + filter.substring(1).toLowerCase()),
+    );
+  }
+
+  Widget _endpointCard(StorageProvider provider) {
+    final space = _spaces[provider.id];
+    final config = widget.endpointConfigs[provider.id];
+    final network = provider.id != 'local-internal' && provider.id != 'local-root';
+    final protocol = config?['protocol'] as String? ?? (provider.id == 'local-internal' ? 'LOCAL' : provider.id == 'local-root' ? 'ROOT' : provider.id.split('-').first.toUpperCase());
+    final host = provider.id == 'local-internal'
+        ? '/storage/emulated/0'
+        : provider.id == 'local-root'
+            ? '/'
+            : '${config?['host'] ?? provider.id}${config?['port'] == null ? '' : ':${config!['port']}'}';
+    final tint = network ? const Color(0xFF38BDF8) : const Color(0xFF34D399);
+    final icon = switch (protocol) {
+      'LOCAL' => Icons.phone_android,
+      'ROOT' => Icons.folder_special_outlined,
+      'SMB' => Icons.dns_outlined,
+      'FTP' || 'FTPS' => Icons.cloud_download_outlined,
+      'SFTP' => Icons.terminal_outlined,
+      'WebDAV' => Icons.cloud_queue_outlined,
+      'CLOUD' => Icons.cloud_outlined,
+      _ => Icons.dns_outlined,
+    };
+    final percent = space == null || space.totalBytes == 0 ? 0.0 : space.freeFraction;
+    return Material(
+      color: _surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _openStorage(provider),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: _subtleBorder), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 14, offset: Offset(0, 4))]),
+          child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: tint.withValues(alpha: .14), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white12)), child: Icon(icon, color: tint)),
+              const SizedBox(width: 11),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(provider.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)), const SizedBox(height: 2), Text(host, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontFamily: 'monospace'))])),
+              const SizedBox(width: 8),
+              _protocolTag(protocol, tint),
+              if (network && protocol != 'CLOUD') ...[
+                const SizedBox(width: 6),
+                SizedBox(width: 30, height: 30, child: IconButton(
+                  tooltip: 'Edit NAS authentication and settings',
+                  padding: EdgeInsets.zero,
+                  onPressed: config == null ? _showAddRemote : () => _showAddRemote(initial: config),
+                  icon: const Icon(Icons.settings_outlined, size: 17),
+                  style: IconButton.styleFrom(foregroundColor: const Color(0xFF94A3B8), backgroundColor: _card, side: const BorderSide(color: _subtleBorder), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                )),
+              ],
+            ]),
+            Column(children: [
+              Row(children: [Expanded(child: Text(space == null ? 'Capacity unavailable' : '${_gigabytes(space.freeBytes)} GB Available Free (${(100 * percent).round()}%)', style: const TextStyle(color: Color(0xFF34D399), fontSize: 12, fontWeight: FontWeight.w600))), Text(space == null ? 'Unknown' : '${_gigabytes(space.totalBytes, decimals: 0)} GB', style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, fontFamily: 'monospace'))]),
+              const SizedBox(height: 6),
+              ClipRRect(borderRadius: BorderRadius.circular(99), child: LinearProgressIndicator(value: percent, minHeight: 7, backgroundColor: const Color(0xFF141821), color: tint)),
+            ]),
+            Container(
+              padding: const EdgeInsets.only(top: 10),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x0FFFFFFF)))),
+              child: Row(children: [
+          Expanded(child: Text('${config?['protocol'] ?? protocol} • ${config?['mountPath'] ?? host}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontFamily: 'monospace'))),
+              TextButton(onPressed: () => _openStorage(provider), style: TextButton.styleFrom(foregroundColor: const Color(0xFF38BDF8), padding: const EdgeInsets.only(left: 8), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)), child: const Text('Open Folder →')),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _protocolTag(String text, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(color: color.withValues(alpha: .13), border: Border.all(color: color.withValues(alpha: .35)), borderRadius: BorderRadius.circular(6)),
+        child: Text(text, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
+      );
+
+  Widget _buildExplorer() => DualPaneScreen(
+        key: ValueKey('${_leftPaneProviderId ?? ''}:${_rightPaneProviderId ?? ''}'),
+        providers: widget.providers,
+        initialLeftProviderId: _leftPaneProviderId,
+        initialRightProviderId: _rightPaneProviderId,
+        initialLeftPath: widget.endpointConfigs[_leftPaneProviderId]?['mountPath'] as String?,
+        initialRightPath: widget.endpointConfigs[_rightPaneProviderId]?['mountPath'] as String?,
+        providerRootPaths: {
+          for (final endpoint in widget.endpointConfigs.entries)
+            if (endpoint.value['mountPath'] is String)
+              endpoint.key: endpoint.value['mountPath'] as String,
+        },
+        onOpenFile: widget.onOpenFile,
+        onTransfer: widget.onTransfer,
+        onEntryAction: widget.onEntryAction,
+      );
+
+  List<StorageProvider> get _topologyProviders => _networkProviders
+      .where((provider) => widget.endpointConfigs[provider.id]?['protocol'] != 'CLOUD')
+      .toList();
+
+  String _topologyProtocol(StorageProvider provider) =>
+      widget.endpointConfigs[provider.id]?['protocol'] as String? ?? provider.id.split('-').first.toUpperCase();
+
+  String _topologyHost(StorageProvider provider) =>
+      widget.endpointConfigs[provider.id]?['host'] as String? ?? provider.id;
+
+  int _topologyPort(StorageProvider provider) =>
+      (widget.endpointConfigs[provider.id]?['port'] as num?)?.toInt() ?? 0;
+
+  Color _topologyColor(StorageProvider provider) => switch (_topologyProtocol(provider)) {
+        'SMB' => const Color(0xFF38BDF8),
+        'FTP' || 'FTPS' => const Color(0xFFFBBF24),
+        'SFTP' => const Color(0xFFC084FC),
+        'WebDAV' => const Color(0xFF2DD4BF),
+        _ => const Color(0xFF34D399),
+      };
+
+  Widget _buildTopology() {
+    final nodes = _topologyProviders;
+    final selected = nodes.where((provider) => provider.id == _selectedTopologyId).firstOrNull ?? nodes.firstOrNull;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: _subtleBorder)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 12, children: [
+          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('PROTOCOL & NETWORK DIAGNOSTICS MAP', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: .84, color: Color(0xFFCBD5E1))),
+            SizedBox(height: 3),
+            Text('Scan the connected local network for devices and common service ports, or inspect configured storage endpoints.', style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8))),
+          ]),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            OutlinedButton(onPressed: _showLanDevices, child: const Text('Scan Local Network')),
+            OutlinedButton(onPressed: _showAddRemote, child: const Text('+ Add Node')),
+          ]),
+        ]),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            decoration: BoxDecoration(color: _appBg, border: Border.all(color: _subtleBorder), borderRadius: BorderRadius.circular(14)),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final graphWidth = math.max(680.0, constraints.maxWidth).toDouble();
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: graphWidth,
+                  height: 360,
+                  child: Center(child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: SizedBox(
+                      width: 840,
+                      height: 360,
+                      child: CustomPaint(
+                        painter: _TopologyLinksPainter(nodes: nodes, selectedId: selected?.id, colors: nodes.map(_topologyColor).toList(), configs: widget.endpointConfigs),
+                        child: Stack(children: [
+                    for (var index = 0; index < nodes.length; index++)
+                      Positioned(
+                        left: 530,
+                        top: (20.0 + index * (320 / math.max(1, nodes.length)) + (320 / math.max(1, nodes.length)) / 2 - 24).toDouble(),
+                        width: 280,
+                        height: 48,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => setState(() => _selectedTopologyId = nodes[index].id),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(color: selected?.id == nodes[index].id ? _card : const Color(0xFF232A38), borderRadius: BorderRadius.circular(12), border: Border.all(color: _topologyColor(nodes[index]), width: selected?.id == nodes[index].id ? 2.5 : 1.5)),
+                              child: Row(children: [
+                                Container(width: 10, height: 10, decoration: BoxDecoration(color: _topologyColor(nodes[index]), shape: BoxShape.circle)),
+                                const SizedBox(width: 10),
+                                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(nodes[index].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                                  Text('${_topologyHost(nodes[index])}:${_topologyPort(nodes[index])} • ${_spaces[nodes[index].id] == null ? 'Capacity unavailable' : '${_gigabytes(_spaces[nodes[index].id]!.freeBytes, decimals: 0)} GB Free'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontFamily: 'monospace')),
+                                ])),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                        ]),
+                      ),
+                    ),
+                  )),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _buildLanResults(),
+        const SizedBox(height: 12),
+        _buildTopologyInspector(selected),
+      ]),
+    );
+  }
+
+  Widget _buildLanResults() => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: _card, border: Border.all(color: const Color(0xFF3D485E)), borderRadius: BorderRadius.circular(14)),
+        child: _lanScanPerformed
+            ? _discoveredLanDevices.isEmpty
+                ? const Text('No devices or common service ports were found.', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)))
+                : Wrap(spacing: 10, runSpacing: 10, children: [for (final device in _discoveredLanDevices) _buildDiscoveredDevice(device)])
+            : const Text('Local network scan has not been run.', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+      );
+
+  Widget _buildDiscoveredDevice(Map<String, dynamic> device) {
+    final ports = device['ports'] as List<dynamic>? ?? [];
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: _subtleBorder)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${device['ip']}', style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+        Text('Ports: ${ports.join(', ')}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontFamily: 'monospace')),
+        const SizedBox(height: 6),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final portValue in ports)
+            if (_discoveredProtocol(portValue) case final protocol?)
+              TextButton(
+                onPressed: () => _showAddRemote(initial: {
+                  'host': '${device['ip']}',
+                  'port': portValue == 139 ? 445 : portValue,
+                  'protocol': protocol,
+                  'name': '$protocol ${device['ip']}',
+                  'mountPath': '/',
+                }),
+                style: TextButton.styleFrom(foregroundColor: const Color(0xFF38BDF8), padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap, textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                child: Text('Add $protocol'),
+              ),
+        ]),
+      ]),
+    );
+  }
+
+  String? _discoveredProtocol(dynamic portValue) {
+    final port = portValue is num ? portValue.toInt() : int.tryParse('$portValue');
+    return switch (port) {
+      445 || 139 => 'SMB',
+      22 => 'SFTP',
+      21 => 'FTP',
+      80 || 443 || 5000 || 5001 || 5005 || 8080 => 'WebDAV',
+      _ => null,
+    };
+  }
+
+  Widget _buildTopologyInspector(StorageProvider? provider) {
+    if (provider == null) {
+      return Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: _card, border: Border.all(color: const Color(0xFF3D485E)), borderRadius: BorderRadius.circular(14)), child: const Text('No remote storage connections.', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))));
+    }
+    final config = widget.endpointConfigs[provider.id] ?? const <String, dynamic>{};
+    final user = (config['username'] as String?)?.trim();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(color: _card, border: Border.all(color: const Color(0xFF3D485E)), borderRadius: BorderRadius.circular(14)),
+      child: Wrap(alignment: WrapAlignment.spaceBetween, runSpacing: 14, spacing: 14, children: [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [Container(width: 10, height: 10, decoration: BoxDecoration(color: _topologyColor(provider), shape: BoxShape.circle)), const SizedBox(width: 8), Text(provider.label, style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w700)), const SizedBox(width: 8), _protocolTag('${config['protocol'] ?? _topologyProtocol(provider)}', _topologyColor(provider)), const SizedBox(width: 8), Text('${_bytes(_spaces[provider.id]?.freeBytes ?? 0)} Free', style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: Color(0xFF34D399)))]),
+          const SizedBox(height: 5),
+          Text('Endpoint: ${_topologyHost(provider)}:${_topologyPort(provider)} • Auth: ${(config['authMode'] ?? 'password').toString().toUpperCase()} (${user?.isNotEmpty == true ? user : 'guest'}) • Path: ${config['mountPath'] ?? '/'}', style: const TextStyle(fontSize: 11, fontFamily: 'monospace', color: Color(0xFF94A3B8))),
+        ]),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (config.isNotEmpty && config['protocol'] != 'CLOUD') OutlinedButton(onPressed: () => _showAddRemote(initial: config), child: const Text('Edit Auth / Options')),
+          OutlinedButton(onPressed: () => _mountTopologyProvider(provider, 0), child: const Text('Mount Left Pane')),
+          FilledButton(onPressed: () => _mountTopologyProvider(provider, 1), child: const Text('Mount Right Pane')),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _WorkspaceTabsDelegate extends SliverPersistentHeaderDelegate {
+  final int selected;
+  final ValueChanged<int> onSelect;
+  const _WorkspaceTabsDelegate({required this.selected, required this.onSelect});
+
+  @override
+  double get minExtent => 45;
+  @override
+  double get maxExtent => 45;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => Container(
+        decoration: const BoxDecoration(color: Color(0xF512151C), border: Border(bottom: BorderSide(color: _subtleBorder))),
+        child: Row(children: [
+          for (var index = 0; index < 3; index++)
+            Expanded(child: InkWell(onTap: () => onSelect(index), child: Container(alignment: Alignment.center, decoration: BoxDecoration(border: Border(bottom: BorderSide(color: selected == index ? _cyan : Colors.transparent, width: 3))), child: Text(['OVERVIEW', 'EXPLORER', 'TOPOLOGY'][index], style: TextStyle(color: selected == index ? _cyan : const Color(0xFF94A3B8), fontSize: MediaQuery.sizeOf(context).width >= 640 ? 13 : 12, fontWeight: FontWeight.w700, letterSpacing: .84))))),
+        ]),
+      );
+
+  @override
+  bool shouldRebuild(covariant _WorkspaceTabsDelegate oldDelegate) => selected != oldDelegate.selected;
+}
+
+class _ProtocolBadge extends StatelessWidget {
+  const _ProtocolBadge();
+  @override
+  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white30)), child: const Text('SMB • SFTP • WebDAV • Local', style: TextStyle(fontSize: 10, color: Color(0xFFE0F7FA), fontWeight: FontWeight.w600)));
+}
+
+class _Footer extends StatelessWidget {
+  const _Footer();
+  @override
+  Widget build(BuildContext context) => Container(width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), decoration: const BoxDecoration(color: _surface, border: Border(top: BorderSide(color: _subtleBorder))), child: const Text('SolidCX Hybrid File Manager • Dual-Pane & Protocol VFS', style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8))));
+}
+
+class _WavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, size.height * .36)
+      ..cubicTo(size.width * .25, size.height, size.width * .5, 0, size.width * .75, size.height * .5)
+      ..cubicTo(size.width * .88, size.height * .75, size.width * .96, size.height * .58, size.width, size.height * .4)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = _appBg);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavePainter oldDelegate) => false;
+}
+
+class _TopologyLinksPainter extends CustomPainter {
+  final List<StorageProvider> nodes;
+  final List<Color> colors;
+  final String? selectedId;
+  final Map<String, Map<String, dynamic>> configs;
+
+  const _TopologyLinksPainter({required this.nodes, required this.selectedId, required this.colors, required this.configs});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const hubX = 135.0;
+    const hubY = 180.0;
+    const nodeX = 530.0;
+    final spacing = 320 / math.max(1, nodes.length);
+    for (var index = 0; index < nodes.length; index++) {
+      final node = nodes[index];
+      final color = colors[index];
+      final y = (20.0 + index * spacing + spacing / 2).toDouble();
+      final selected = node.id == selectedId;
+      final path = Path()
+        ..moveTo(hubX + 54, hubY)
+        ..cubicTo(hubX + 170, hubY, nodeX - 170, y, nodeX, y);
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: .88)..style = PaintingStyle.stroke..strokeWidth = selected ? 3.5 : 2.0);
+
+      final protocol = configs[node.id]?['protocol'] as String? ?? node.id.split('-').first.toUpperCase();
+      final route = configs[node.id]?['route'] as String? ?? 'NETWORK';
+      final tag = '$route • $protocol';
+      final tagRect = RRect.fromRectAndRadius(Rect.fromLTWH((hubX + nodeX) / 2 - 44, (hubY + y) / 2 - 11, 96, 22), const Radius.circular(6));
+      canvas.drawRRect(tagRect, Paint()..color = _surface);
+      canvas.drawRRect(tagRect, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 1);
+      _drawText(canvas, tag, Offset((hubX + nodeX) / 2 + 4, (hubY + y) / 2 + 4), color, 10, mono: true, weight: FontWeight.w700, align: TextAlign.center);
+    }
+
+    canvas.drawCircle(const Offset(hubX, hubY), 60, Paint()..color = const Color(0xFF1DA8CE).withValues(alpha: .14));
+    canvas.drawCircle(const Offset(hubX, hubY), 48, Paint()..color = _surface);
+    canvas.drawCircle(const Offset(hubX, hubY), 48, Paint()..color = const Color(0xFF1DA8CE)..style = PaintingStyle.stroke..strokeWidth = 2.5);
+    _drawText(canvas, 'Android VFS', const Offset(hubX, hubY - 4), Colors.white, 13, weight: FontWeight.w700, align: TextAlign.center);
+    _drawText(canvas, 'SolidCX Core', const Offset(hubX, hubY + 12), const Color(0xFF38BDF8), 10, mono: true, align: TextAlign.center);
+  }
+
+  void _drawText(Canvas canvas, String text, Offset baseline, Color color, double fontSize, {bool mono = false, FontWeight weight = FontWeight.w400, TextAlign align = TextAlign.left}) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: TextStyle(color: color, fontSize: fontSize, fontWeight: weight, fontFamily: mono ? 'monospace' : null)),
+      textDirection: TextDirection.ltr,
+      textAlign: align,
+    )..layout();
+    painter.paint(canvas, Offset(baseline.dx - (align == TextAlign.center ? painter.width / 2 : align == TextAlign.right ? painter.width : 0), baseline.dy - painter.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _TopologyLinksPainter oldDelegate) =>
+      oldDelegate.nodes != nodes || oldDelegate.colors != colors || oldDelegate.selectedId != selectedId || oldDelegate.configs != configs;
+}
