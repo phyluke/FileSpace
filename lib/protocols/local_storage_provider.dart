@@ -7,8 +7,9 @@ import 'package:path/path.dart' as p;
 
 import '../models/remote_entry.dart';
 import 'storage_provider.dart';
+import 'root_directory_listing.dart';
 
-class LocalStorageProvider implements StorageProvider {
+class LocalStorageProvider extends StorageProvider {
   @override
   final String id;
 
@@ -97,7 +98,7 @@ class LocalStorageProvider implements StorageProvider {
     final escaped = targetPath.replaceAll("'", "'\\''");
     final result = await Process.run('su', [
       '-c',
-      "ls -la --time-style=full-iso '$escaped'",
+      "ls -lan --time-style=full-iso '$escaped'",
     ]);
     if (result.exitCode != 0) {
       throw FileSystemException(
@@ -105,37 +106,7 @@ class LocalStorageProvider implements StorageProvider {
       );
     }
 
-    final lines = const LineSplitter().convert(result.stdout as String);
-    final entries = <RemoteEntry>[];
-
-    for (final line in lines) {
-      if (line.isEmpty || line.startsWith('total ')) continue;
-      final parts = line.split(RegExp(r'\s+'));
-      if (parts.length < 8) continue;
-
-      final perms = parts[0];
-      final name = parts.sublist(7).join(' ');
-      if (name == '.' || name == '..') continue;
-
-      final kind = switch (perms[0]) {
-        'd' => EntryKind.directory,
-        'l' => EntryKind.symlink,
-        _ => EntryKind.file,
-      };
-      final size = int.tryParse(parts[4]) ?? 0;
-
-      entries.add(
-        RemoteEntry(
-          name: name,
-          path: p.join(targetPath, name),
-          kind: kind,
-          sizeBytes: kind == EntryKind.file ? size : 0,
-          permissions: perms,
-        ),
-      );
-    }
-
-    return entries;
+    return parseRootDirectoryListing(result.stdout as String, targetPath);
   }
 
   @override
@@ -168,6 +139,22 @@ class LocalStorageProvider implements StorageProvider {
     if (res.exitCode != 0) {
       throw FileSystemException('Failed to delete $path: ${res.stderr}');
     }
+  }
+
+  @override
+  Future<bool?> pathExists(String path) async {
+    if (!useRoot) {
+      return await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.notFound;
+    }
+    final escaped = path.replaceAll("'", "'\\''");
+    final result = await Process.run(
+      'su',
+      ['-c', "test -e '$escaped' || test -L '$escaped'"],
+    );
+    if (result.exitCode == 0) return true;
+    if (result.exitCode == 1) return false;
+    return null;
   }
 
   @override
@@ -229,7 +216,11 @@ class LocalStorageProvider implements StorageProvider {
     Stream<List<int>> data, {
     int? length,
   }) async {
-    await Directory(p.dirname(path)).create(recursive: true);
+    if (useRoot) {
+      await createDirectory(p.dirname(path));
+    } else {
+      await Directory(p.dirname(path)).create(recursive: true);
+    }
     if (!useRoot) {
       final sink = File(path).openWrite();
       try {

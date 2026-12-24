@@ -1,0 +1,6 @@
+# Copy this file to key.properties and fill in the credentials for your local release keystore.
+# key.properties is ignored by Git; do not commit the filled-in file.
+storeFile=app/signing/filespace-own-release.jks
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyAlias=filespace
+keyPassword=YOUR_KEY_PASSWORD

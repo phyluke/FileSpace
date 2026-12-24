@@ -130,12 +130,13 @@ class _RingCenterText extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 11,
               fontFamily: 'monospace',
+              height: 1.16,
             ),
           ),
         ],

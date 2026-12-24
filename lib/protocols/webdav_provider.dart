@@ -1,15 +1,20 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:webdav_client_plus/webdav_client_plus.dart';
+
+// Ported from Material Files project — Copyright (c) 2024 Hai Zhang ... All Rights Reserved.
+// GPL-3.0 license: https://opensource.org/licenses/GPL-3.0
+
 
 import '../models/remote_entry.dart';
 import 'storage_provider.dart';
 import 'tls_certificate.dart';
 
-class WebDavProvider implements StorageProvider {
+class WebDavProvider extends StorageProvider {
   @override
   final String id;
 
@@ -20,9 +25,11 @@ class WebDavProvider implements StorageProvider {
   final String username;
   final String password;
   final String basePath;
-  final String? trustedCertificateFingerprint;
+  /// Trusted certificate fingerprint for custom WebDAV TLS trust configuration.
+final String? trustedCertificateFingerprint;
 
   late WebdavClient _client;
+  final _WebDavCertificateOverrides _certificateOverrides;
 
   WebDavProvider({
     required this.id,
@@ -32,7 +39,9 @@ class WebDavProvider implements StorageProvider {
     required this.password,
     this.basePath = '/',
     this.trustedCertificateFingerprint,
-  });
+  }) : _certificateOverrides = _WebDavCertificateOverrides(
+         trustedCertificateFingerprint,
+       );
 
   String _resolvePath(String path) {
     final raw = path.isEmpty ? basePath : path;
@@ -43,26 +52,10 @@ class WebDavProvider implements StorageProvider {
 
   @override
   Future<void> connect() async {
-    final overrides = _WebDavCertificateOverrides(trustedCertificateFingerprint);
-    _client = WebdavClient.basicAuth(url: url, user: username, pwd: password);
-    try {
-      await HttpOverrides.runZoned(
-        () => _client.ping(),
-        createHttpClient: overrides.createHttpClient,
-      );
-    } catch (_) {
-      final certificate = overrides.rejectedCertificate;
-      if (certificate != null &&
-          certificateFingerprint(certificate) != trustedCertificateFingerprint) {
-        final uri = Uri.parse(url);
-        throw TlsCertificateTrustException.fromCertificate(
-          uri.host,
-          uri.port,
-          certificate,
-        );
-      }
-      rethrow;
-    }
+    await _withCertificateOverrides(() async {
+      _client = WebdavClient.basicAuth(url: url, user: username, pwd: password);
+      await _client.ping();
+    });
   }
 
   @override
@@ -76,7 +69,7 @@ class WebDavProvider implements StorageProvider {
   @override
   Future<List<RemoteEntry>> listDirectory(String path) async {
     final target = _resolvePath(path);
-    final list = await _client.readDir(target);
+    final list = await _withCertificateOverrides(() => _client.readDir(target));
     final entries = <RemoteEntry>[];
 
     for (final item in list) {
@@ -107,24 +100,126 @@ class WebDavProvider implements StorageProvider {
 
   @override
   Future<void> createDirectory(String path) async {
-    await _client.mkdir(_resolvePath(path));
+    await _withCertificateOverrides(() => _client.mkdir(_resolvePath(path)));
   }
 
   @override
   Future<void> delete(String path, {bool recursive = true}) async {
-    await _client.remove(_resolvePath(path));
+    await _withCertificateOverrides(() => _client.remove(_resolvePath(path)));
   }
 
   @override
   Future<void> rename(String oldPath, String newPath) async {
-    await _client.rename(_resolvePath(oldPath), _resolvePath(newPath));
+    await _withCertificateOverrides(
+      () => _client.rename(_resolvePath(oldPath), _resolvePath(newPath)),
+    );
   }
 
   @override
   Stream<List<int>> openRead(String path) async* {
-    final bytes = await _client.read(_resolvePath(path));
-    if (bytes.isNotEmpty) {
-      yield bytes;
+    final response = await _withCertificateOverrides(
+      () => _client.readStream(_resolvePath(path)),
+    );
+    yield* response.data!.stream;
+  }
+
+  @override
+  bool get supportsRangeRead => true;
+
+  @override
+  Stream<List<int>> readRange(String path, int start, int length) async* {
+    if (start < 0 || length < 0) {
+      throw RangeError('Range start and length must be non-negative.');
+    }
+    if (length == 0) return;
+    final base = Uri.parse(url);
+    final target = _resolvePath(path);
+    final basePath = base.path.endsWith('/') ? base.path : '${base.path}/';
+    final relative = target.replaceFirst(RegExp(r'^/+'), '');
+    final uri = base.replace(path: '$basePath$relative');
+    final client = await HttpOverrides.runZoned(
+      () async => HttpClient(),
+      createHttpClient: _certificateOverrides.createHttpClient,
+    );
+    try {
+      final request = await client.getUrl(uri);
+      request.headers.set(
+        HttpHeaders.authorizationHeader,
+        'Basic ${base64Encode(utf8.encode('$username:$password'))}',
+      );
+      request.headers.set(
+        HttpHeaders.rangeHeader,
+        'bytes=$start-${start + length - 1}',
+      );
+      final response = await request.close();
+      if (response.statusCode != HttpStatus.partialContent) {
+        if (response.statusCode == HttpStatus.ok) {
+          // Some WebDAV servers ignore Range. Preserve playback correctness by
+          // disk staging. This is slower for such servers, but avoids holding
+          // an entire large media file in memory.
+          final tempDir = await getTemporaryDirectory();
+          final staged = File(
+            p.join(
+              tempDir.path,
+              'filespace-webdav-range-${DateTime.now().microsecondsSinceEpoch}',
+            ),
+          );
+          try {
+            final sink = staged.openWrite();
+            try {
+              await sink.addStream(response);
+            } finally {
+              await sink.close();
+            }
+            final lengthOnDisk = await staged.length();
+            if (response.contentLength >= 0 &&
+                lengthOnDisk != response.contentLength) {
+              throw FileSystemException('Incomplete WebDAV response.', path);
+            }
+            if (start >= lengthOnDisk) return;
+            final end = (start + length).clamp(0, lengthOnDisk).toInt();
+            await for (final chunk in staged.openRead(start, end)) {
+              yield chunk;
+            }
+          } finally {
+            try {
+              await staged.delete();
+            } on FileSystemException {
+              // The fallback file may already have been removed externally.
+            }
+          }
+          return;
+        }
+        await response.drain<void>();
+        throw UnsupportedError(
+          'WebDAV range request failed (HTTP ${response.statusCode}).',
+        );
+      }
+      final range = response.headers.value('content-range');
+      final match = range == null
+          ? null
+          : RegExp(r'^bytes (\d+)-(\d+)/(\d+|\*)$').firstMatch(range);
+      final first = match == null ? null : int.parse(match.group(1)!);
+      final last = match == null ? null : int.parse(match.group(2)!);
+      if (first != start ||
+          last == null ||
+          last < start ||
+          last >= start + length) {
+        throw FileSystemException('Invalid WebDAV content range.', path);
+      }
+      var received = 0;
+      await for (final chunk in response) {
+        received += chunk.length;
+        if (received > last - start + 1) {
+          throw FileSystemException('Oversized WebDAV range response.', path);
+        }
+        yield chunk;
+      }
+      if (received != last - start + 1) {
+        throw FileSystemException('Incomplete WebDAV range response.', path);
+      }
+    } finally {
+      client.close(force: true);
     }
   }
 
@@ -134,11 +229,61 @@ class WebDavProvider implements StorageProvider {
     Stream<List<int>> data, {
     int? length,
   }) async {
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in data) {
-      builder.add(chunk);
+    if (length != null) {
+      await _withCertificateOverrides(
+        () => _client.writeStream(_resolvePath(path), data, length),
+      );
+      return;
     }
-    await _client.write(_resolvePath(path), builder.takeBytes());
+    // When length is unknown, stage to a temp file then upload (fallback path).
+    // safe_file_write.dart now passes item.sizeBytes when available, so this
+    // fallback is only reached for entries with unknown size.
+    final directory = await getTemporaryDirectory();
+    final staging = File(
+      p.join(
+        directory.path,
+        'filespace-webdav-upload-${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    );
+    try {
+      final sink = staging.openWrite();
+      try {
+        await sink.addStream(data);
+      } finally {
+        await sink.close();
+      }
+      await _withCertificateOverrides(
+        () => _client.writeFile(staging.path, _resolvePath(path)),
+      );
+    } finally {
+      try {
+        await staging.delete();
+      } on FileSystemException {
+        // The staging file may already have been removed.
+      }
+    }
+  }
+
+  Future<T> _withCertificateOverrides<T>(Future<T> Function() action) async {
+    try {
+      return await HttpOverrides.runZoned(
+        action,
+        createHttpClient: _certificateOverrides.createHttpClient,
+      );
+    } catch (_) {
+      final certificate = _certificateOverrides.rejectedCertificate;
+      if (certificate != null &&
+          certificateFingerprint(certificate) !=
+              trustedCertificateFingerprint) {
+        final uri = Uri.parse(url);
+        throw TlsCertificateTrustException.fromCertificate(
+          uri.host,
+          uri.port,
+          certificate,
+        );
+      }
+      rethrow;
+    }
   }
 }
 

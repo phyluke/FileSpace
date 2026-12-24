@@ -1,13 +1,31 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-val releaseKeystoreFile = rootProject.file("app/signing/filespace-own-release.jks")
-val releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
-val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+dependencies {
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+}
+
+val localSigningPropertiesFile = rootProject.file("key.properties")
+val localSigningProperties = Properties()
+if (localSigningPropertiesFile.exists()) {
+    localSigningPropertiesFile.inputStream().use { stream ->
+        localSigningProperties.load(stream)
+    }
+}
+val releaseKeystorePath = localSigningProperties.getProperty("storeFile")
+    ?: "app/signing/filespace-own-release.jks"
+val releaseKeystoreFile = rootProject.file(releaseKeystorePath)
+val releaseKeystorePassword = localSigningProperties.getProperty("storePassword")
+    ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = localSigningProperties.getProperty("keyAlias")
+    ?: System.getenv("ANDROID_KEY_ALIAS")
+val releaseKeyPassword = localSigningProperties.getProperty("keyPassword")
+    ?: System.getenv("ANDROID_KEY_PASSWORD")
 val hasReleaseSigning = releaseKeystoreFile.exists() &&
     !releaseKeystorePassword.isNullOrBlank() &&
     !releaseKeyAlias.isNullOrBlank() &&
@@ -48,10 +66,24 @@ android {
     }
 
     buildTypes {
-        release {
+        debug {
+            // Keep debug and release APKs install-compatible when the FileSpace
+            // release keystore is configured on this machine or build runner.
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
+                signingConfigs.getByName("debug")
+            }
+        }
+        release {
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("Release APK will use the debug key. Add local android/key.properties or set ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD to sign with the FileSpace release key.")
                 signingConfigs.getByName("debug")
             }
         }

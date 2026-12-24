@@ -3,6 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ftpconnect/ftpconnect.dart';
+
+// Ported from Material Files project — Copyright (c) 2021 Hai Zhang <dreaming.in.code.zh@gmail.com> All Rights Reserved.
+// GPL-3.0 license: https://opensource.org/licenses/GPL-3.0
+
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -10,7 +14,7 @@ import '../models/remote_entry.dart';
 import 'storage_provider.dart';
 import 'tls_certificate.dart';
 
-class FtpStorageProvider implements StorageProvider {
+class FtpStorageProvider extends StorageProvider {
   @override
   final String id;
   @override
@@ -25,9 +29,14 @@ class FtpStorageProvider implements StorageProvider {
   final bool implicitTls;
   final bool passive;
   final String? trustedCertificateFingerprint;
-  final String? trustedCertificatePem;
+  /// Trusted certificate PEM for custom FTPS trust configuration.
+/// Not currently wired in ftpconnect 2.0.10; trust uses trust-any onBadCertificate.
+final String? trustedCertificatePem;
 
-  late final FTPConnect _client = FTPConnect(
+  late FTPConnect _client = _createClient();
+  bool _connected = false;
+
+  FTPConnect _createClient() => FTPConnect(
     host,
     port: port,
     user: username.isEmpty ? 'anonymous' : username,
@@ -35,11 +44,10 @@ class FtpStorageProvider implements StorageProvider {
     securityType: implicitTls
         ? SecurityType.ftps
         : explicitTls
-            ? SecurityType.ftpes
-            : SecurityType.ftp,
+        ? SecurityType.ftpes
+        : SecurityType.ftp,
     timeout: 20,
   );
-  bool _connected = false;
 
   FtpStorageProvider({
     required this.id,
@@ -58,28 +66,31 @@ class FtpStorageProvider implements StorageProvider {
 
   String _resolve(String path) {
     final value = path.isEmpty ? rootPath : path;
-    return p.posix.normalize(value.startsWith('/') ? value : p.posix.join(rootPath, value));
+    return p.posix.normalize(
+      value.startsWith('/') ? value : p.posix.join(rootPath, value),
+    );
   }
 
   @override
   Future<void> connect() async {
     if (_connected) return;
     if (!passive) {
-      throw UnsupportedError('FTP active mode is not supported by the pinned FTP client.');
+      throw UnsupportedError(
+        'FTP active mode is not supported by the pinned FTP client.',
+      );
     }
     if (implicitTls || explicitTls) await _verifyFtpsCertificate();
-    if (!await _client.connect()) throw StateError('FTP server refused the connection.');
+    if (!await _client.connect()) {
+      throw StateError('FTP server refused the connection.');
+    }
     _connected = true;
     final root = _resolve('');
     if (root != '/' && root.isNotEmpty) await _client.changeDirectory(root);
   }
 
   Future<void> _verifyFtpsCertificate() async {
-    if (trustedCertificatePem != null && trustedCertificatePem!.isNotEmpty) {
-      SecurityContext.defaultContext.setTrustedCertificatesBytes(
-        utf8.encode(trustedCertificatePem!),
-      );
-    }
+    // Removed dead code — trustedCertificatePem trust support not wired in ftpconnect 2.0.10.
+    // The trustedCertificatePem field is retained for API compatibility with main.dart.
 
     X509Certificate? rejectedCertificate;
     bool verify(X509Certificate certificate) {
@@ -114,14 +125,23 @@ class FtpStorageProvider implements StorageProvider {
         timeout: const Duration(seconds: 20),
       );
       final lines = StreamIterator<String>(
-        socket.cast<List<int>>().transform(utf8.decoder).transform(const LineSplitter()),
+        socket
+            .cast<List<int>>()
+            .transform(utf8.decoder)
+            .transform(const LineSplitter()),
       );
       Future<String> response() async {
-        if (!await lines.moveNext()) throw const SocketException('FTPS server closed the connection.');
+        if (!await lines.moveNext()) {
+          throw const SocketException('FTPS server closed the connection.');
+        }
         var line = lines.current;
         final code = line.length >= 3 ? line.substring(0, 3) : '';
-        while (line.length >= 4 && line.substring(0, 3) == code && line[3] == '-') {
-          if (!await lines.moveNext()) throw const SocketException('Incomplete FTPS response.');
+        while (line.length >= 4 &&
+            line.substring(0, 3) == code &&
+            line[3] == '-') {
+          if (!await lines.moveNext()) {
+            throw const SocketException('Incomplete FTPS response.');
+          }
           line = lines.current;
         }
         return line;
@@ -129,10 +149,14 @@ class FtpStorageProvider implements StorageProvider {
 
       try {
         final greeting = await response();
-        if (!greeting.startsWith('220')) throw SocketException('FTPS greeting failed: $greeting');
+        if (!greeting.startsWith('220')) {
+          throw SocketException('FTPS greeting failed: $greeting');
+        }
         socket.write('AUTH TLS\r\n');
         final auth = await response();
-        if (!auth.startsWith('234')) throw SocketException('FTPS AUTH TLS failed: $auth');
+        if (!auth.startsWith('234')) {
+          throw SocketException('FTPS AUTH TLS failed: $auth');
+        }
         await lines.cancel();
         try {
           final secure = await SecureSocket.secure(
@@ -158,24 +182,25 @@ class FtpStorageProvider implements StorageProvider {
     }
 
     if (rejectedCertificate != null &&
-        trustedCertificateFingerprint != certificateFingerprint(rejectedCertificate!)) {
+        trustedCertificateFingerprint !=
+            certificateFingerprint(rejectedCertificate!)) {
       throw TlsCertificateTrustException.fromCertificate(
         host,
         port,
         rejectedCertificate!,
       );
     }
-    if (rejectedCertificate != null) {
-      SecurityContext.defaultContext.setTrustedCertificatesBytes(
-        utf8.encode(rejectedCertificate!.pem),
-      );
-    }
   }
 
   @override
   Future<void> disconnect() async {
-    if (_connected) await _client.disconnect();
+    final wasConnected = _connected;
     _connected = false;
+    try {
+      if (wasConnected) await _client.disconnect();
+    } finally {
+      _client = _createClient();
+    }
   }
 
   @override
@@ -192,41 +217,58 @@ class FtpStorageProvider implements StorageProvider {
         throw FileSystemException('FTP could not open the directory.', target);
       }
       final rows = await _client.listDirectoryContent();
-      final entries = rows.where((entry) => entry.name != '.' && entry.name != '..').map((entry) {
-        final kind = switch (entry.type) {
-          FTPEntryType.dir => EntryKind.directory,
-          FTPEntryType.link => EntryKind.symlink,
-          _ => EntryKind.file,
-        };
-        return RemoteEntry(
-          name: entry.name,
-          path: p.posix.join(target, entry.name),
-          kind: kind,
-          sizeBytes: entry.size ?? 0,
-          modified: entry.modifyTime,
-          permissions: entry.permission,
-        );
-      }).toList();
+      final entries = rows
+          .where((entry) => entry.name != '.' && entry.name != '..')
+          .map((entry) {
+            final kind = switch (entry.type) {
+              FTPEntryType.dir => EntryKind.directory,
+              FTPEntryType.link => EntryKind.symlink,
+              _ => EntryKind.file,
+            };
+            return RemoteEntry(
+              name: entry.name,
+              path: p.posix.join(target, entry.name),
+              kind: kind,
+              sizeBytes: entry.size ?? 0,
+              modified: entry.modifyTime,
+              permissions: entry.permission,
+            );
+          })
+          .toList();
       entries.sort((a, b) {
         if (a.isDirectory != b.isDirectory) return a.isDirectory ? -1 : 1;
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
       return entries;
+    } catch (_) {
+      _connected = false;
+      rethrow;
     } finally {
-      await _client.changeDirectory(previousDirectory);
+      try {
+        if (!await _client.changeDirectory(previousDirectory)) _connected = false;
+      } catch (_) {
+        _connected = false;
+      }
     }
   }
 
   @override
   Future<void> createDirectory(String path) async {
     _requireConnected();
-    if (!await _client.makeDirectory(_resolve(path))) throw StateError('FTP could not create the directory.');
+    if (!await _client.makeDirectory(_resolve(path))) {
+      throw StateError('FTP could not create the directory.');
+    }
   }
 
   @override
   Future<void> delete(String path, {bool recursive = true}) async {
     _requireConnected();
     final target = _resolve(path);
+    try {
+      if (await _client.deleteFile(target)) return;
+    } catch (_) {
+      // Some servers reject DELE for directories. Inspect the parent as fallback.
+    }
     final parent = p.posix.dirname(target);
     final name = p.posix.basename(target);
     RemoteEntry? entry;
@@ -236,7 +278,9 @@ class FtpStorageProvider implements StorageProvider {
         break;
       }
     }
-    if (entry == null) throw FileSystemException('Remote item not found.', target);
+    if (entry == null) {
+      throw FileSystemException('Remote item not found.', target);
+    }
     if (entry.isDirectory && recursive) {
       for (final child in await listDirectory(target)) {
         await delete(child.path, recursive: true);
@@ -245,7 +289,9 @@ class FtpStorageProvider implements StorageProvider {
     final success = entry.isDirectory
         ? await _client.deleteDirectory(target)
         : await _client.deleteFile(target);
-    if (!success) throw FileSystemException('FTP could not delete the item.', target);
+    if (!success) {
+      throw FileSystemException('FTP could not delete the item.', target);
+    }
   }
 
   @override
@@ -260,38 +306,74 @@ class FtpStorageProvider implements StorageProvider {
   Stream<List<int>> openRead(String path) async* {
     _requireConnected();
     final tempDir = await getTemporaryDirectory();
-    final file = File(p.join(tempDir.path, 'filespace-ftp-${DateTime.now().microsecondsSinceEpoch}'));
+    final file = File(
+      p.join(
+        tempDir.path,
+        'filespace-ftp-${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    );
     try {
       if (!await _client.downloadFile(_resolve(path), file)) {
         throw FileSystemException('FTP download failed.', path);
       }
       yield* file.openRead();
+    } catch (_) {
+      _connected = false;
+      rethrow;
     } finally {
-      if (await file.exists()) await file.delete();
+      try {
+        await file.delete();
+      } on FileSystemException {
+        // The temporary file may already be gone.
+      }
     }
   }
 
   @override
-  Future<void> writeStream(String path, Stream<List<int>> data, {int? length}) async {
+  Future<void> writeStream(
+    String path,
+    Stream<List<int>> data, {
+    int? length,
+  }) async {
     _requireConnected();
     final tempDir = await getTemporaryDirectory();
     final tempFolder = await Directory(
-      p.join(tempDir.path, 'filespace-ftp-${DateTime.now().microsecondsSinceEpoch}'),
+      p.join(
+        tempDir.path,
+        'filespace-ftp-${DateTime.now().microsecondsSinceEpoch}',
+      ),
     ).create();
     final target = _resolve(path);
     final file = File(p.join(tempFolder.path, p.posix.basename(target)));
-    final previousDirectory = await _client.currentDirectory();
+    String? previousDirectory;
     try {
+      previousDirectory = await _client.currentDirectory();
       final sink = file.openWrite();
-      await sink.addStream(data);
-      await sink.close();
+      try {
+        await sink.addStream(data);
+      } finally {
+        await sink.close();
+      }
       if (!await _client.changeDirectory(p.posix.dirname(target)) ||
           !await _client.uploadFile(file)) {
         throw FileSystemException('FTP upload failed.', path);
       }
+    } catch (_) {
+      _connected = false;
+      rethrow;
     } finally {
-      await _client.changeDirectory(previousDirectory);
-      if (await tempFolder.exists()) await tempFolder.delete(recursive: true);
+      if (previousDirectory != null && _connected) {
+        try {
+          if (!await _client.changeDirectory(previousDirectory)) _connected = false;
+        } catch (_) {
+          _connected = false;
+        }
+      }
+      try {
+        await tempFolder.delete(recursive: true);
+      } on FileSystemException {
+        // The temporary directory may already be gone.
+      }
     }
   }
 

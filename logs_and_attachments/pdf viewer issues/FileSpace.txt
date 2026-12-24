@@ -1,0 +1,1778 @@
+PS C:\Users\palla\Downloads\FileSpace\FileSpace> adb -s 192.168.1.6:46671 logcat -c
+PS C:\Users\palla\Downloads\FileSpace\FileSpace> adb -s 192.168.1.6:46671 logcat -v time | Select-String -Pattern "PdfHighlightDiag|flutter"
+
+12-19 12:37:22.090 D/ViewRootImplStubImpl(28073): ,
+surfaceView:io.flutter.embedding.android.FlutterSurfaceView{55a81b3
+V.E...... ........ 0,0-1220,2712},
+SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]
+12-19 12:37:22.185 E/ActivityManagerWrapper( 3048):  mainTaskId=1097
+userId=0   windowMode=1   isExcludedFromRecents=false   baseIntent=Intent
+{ act=android.intent.action.MAIN flag=270532608 cmp=ComponentInfo{com.googl
+e.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.Launche
+rActivity} }
+12-19 12:37:22.198 D/RecentsTaskLoader( 3048): reloadTasksData
+[TaskKey{id=1097, stackId=0, baseIntent=Intent {
+act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER]
+flg=0x10200000 cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.pa
+isa.flutter.gpay.app.LauncherActivity }, userId=0,
+lastActiveTime=408218374, windowingMode=1, isThumbnailBlur=false,
+isAccessLocked=false, isScreening=false, topActivity=ComponentInfo{com.goog
+le.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainAc
+tivity}, mHashCode=33604279}, title=Google Pay, titleDescription=GPay,
+bounds=null, isLaunchTarget=false, isStackTask=true, isSystemApp=false,
+isDockable=true, baseActivity=ComponentInfo{com.google.android.apps.nbu.pai
+sa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity},
+isLocked=false, mNeedHide=false, hasMultipleTasks=false, cti1Key=,
+cti2Key=, cti1Task=, cti2Task=]
+12-19 12:37:22.279 E/ActivityManagerWrapper( 3048):  mainTaskId=1097
+userId=0   windowMode=1   isExcludedFromRecents=false   baseIntent=Intent
+{ act=android.intent.action.MAIN flag=270532608 cmp=ComponentInfo{com.googl
+e.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.Launche
+rActivity} }
+12-19 12:37:22.286 D/MiuiDecorationController( 3424):
+relayout::taskId=1097, visible=false, bounds=Rect(0, 0 - 1220, 2712),
+focused=false, oldImmersive=false, newImmersive=false, windowMode=1,
+activityType=1, displayId=0, baseActivity=ComponentInfo{com.google.android.
+apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity}, to
+pActivity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.n
+bu.paisa.flutter.gpay.app.MainActivity}, callers=com.android.wm.shell.multi
+tasking.miuimultiwinswitch.miuiwindowdecor.decoration.MiuiDecorationControl
+ler.relayout:4 com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwin
+dowdecor.MulWinSwitchDecorViewModel.lambda$relayoutDecorations$12:5 com.and
+roid.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchD
+ecorViewModel.$r8$lambda$3XUvBAeRtPEOdi-13ite9VIoLt8:1 com.android.wm.shell
+.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchDecorViewModel
+$$ExternalSyntheticLambda9.accept:10
+java.util.concurrent.ConcurrentHashMap.forEach:1624
+12-19 12:37:22.292 D/RecentsTaskLoader( 3048): reloadTasksData
+[TaskKey{id=1097, stackId=0, baseIntent=Intent {
+act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER]
+flg=0x10200000 cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.pa
+isa.flutter.gpay.app.LauncherActivity }, userId=0,
+lastActiveTime=408218374, windowingMode=1, isThumbnailBlur=false,
+isAccessLocked=false, isScreening=false, topActivity=ComponentInfo{com.goog
+le.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainAc
+tivity}, mHashCode=33604279}, title=Google Pay, titleDescription=GPay,
+bounds=null, isLaunchTarget=false, isStackTask=true, isSystemApp=false,
+isDockable=true, baseActivity=ComponentInfo{com.google.android.apps.nbu.pai
+sa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity},
+isLocked=false, mNeedHide=false, hasMultipleTasks=false, cti1Key=,
+cti2Key=, cti1Task=, cti2Task=]
+12-19 12:37:22.319 D/MiuiDecorationController( 3424):
+relayout::taskId=1097, visible=false, bounds=Rect(0, 0 - 1220, 2712),
+focused=false, oldImmersive=false, newImmersive=false, windowMode=1,
+activityType=1, displayId=0, baseActivity=ComponentInfo{com.google.android.
+apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity}, to
+pActivity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.n
+bu.paisa.flutter.gpay.app.MainActivity}, callers=com.android.wm.shell.multi
+tasking.miuimultiwinswitch.miuiwindowdecor.decoration.MiuiDecorationControl
+ler.relayout:4 com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwin
+dowdecor.decoration.MiuiDecorationController.updateNeedShowAndRelayout:38 c
+om.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinS
+witchDecorViewModel.lambda$disable$4:3 com.android.wm.shell.multitasking.mi
+uimultiwinswitch.miuiwindowdecor.MulWinSwitchDecorViewModel.$r8$lambda$lfZz
+nhn5bTM5EA7GvCf8XHKgFAY:1 com.android.wm.shell.multitasking.miuimultiwinswi
+tch.miuiwindowdecor.MulWinSwitchDecorViewModel$$ExternalSyntheticLambda6.ac
+cept:12
+12-19 12:37:23.155 I/GDAppManager(22691): loadDockApps:
+mDockAppList=[AppInfo{uid=10407, pkg='in.bibleindia.telugubibleplus',
+activity='com.bibleapps.bplus.MainActivity', from='0'}, AppInfo{uid=10394,
+pkg='livio.pack.lang.en_US',
+activity='livio.pack.lang.en_US.DictionaryView', from='0'},
+AppInfo{uid=10175, pkg='com.google.android.apps.messaging',
+activity='com.google.android.apps.messaging.ui.ConversationListActivity',
+from='0'}, AppInfo{uid=10348, pkg='com.google.android.keep',
+activity='com.google.android.keep.activities.BrowseActivity', from='0'},
+AppInfo{uid=10292, pkg='com.miui.calculator',
+activity='com.miui.calculator.cal.CalculatorActivity', from='0'},
+AppInfo{uid=10181, pkg='com.android.chrome',
+activity='com.google.android.apps.chrome.Main', from='0'},
+AppInfo{uid=10335, pkg='com.google.android.apps.nbu.paisa.user',
+activity='com.google.nbu.paisa.flutter.gpay.app.LauncherActivity',
+from='0'}, AppInfo{uid=10222, pkg='com.google.android.youtube',
+activity='com.google.android.youtube.app.honeycomb.Shell$HomeActivity',
+from='0'}, AppInfo{uid=10188, pkg='com.google.android.gm',
+activity='com.google.android.gm.ConversationListActivityGmail', from='0'},
+AppInfo{uid=10216, pkg='com.google.android.apps.photos',
+activity='com.google.android.apps.photos.home.HomeActivity', from='0'},
+AppInfo{uid=10453, pkg='com.phyluke.filespace',
+activity='com.phyluke.filespace.MainActivity', from='2'},
+AppInfo{uid=10368, pkg='com.google.android.apps.nbu.files',
+activity='com.google.android.apps.nbu.files.home.HomeActivity', from='2'},
+AppInfo{uid=10221, pkg='com.google.android.apps.bard',
+activity='com.google.android.apps.bard.shellapp.BardEntryPointActivity',
+from='2'}, AppInfo{uid=10406, pkg='com.whatsapp',
+activity='com.whatsapp.Main', from='2'}, AppInfo{uid=10372,
+pkg='com.hclhealthcare.habithealth',
+activity='com.hclhealthcare.habithealth.MainActivity', from='2'},
+AppInfo{uid=10220, pkg='com.google.android.apps.youtube.music',
+activity='com.google.android.apps.youtube.music.activities.MusicActivity',
+from='2'}, AppInfo{uid=10169, pkg='com.android.contacts',
+activity='com.android.contacts.activities.PeopleActivity', from='2'},
+AppInfo{uid=10437, pkg='in.amazon.mShop.android.shopping',
+activity='com.amazon.mShop.home.HomeActivity', from='2'},
+AppInfo{uid=10361, pkg='com.conquerors.zionTeluguSongs',
+activity='com.example.new_songs_of_zion.MainActivity', from='2'},
+AppInfo{uid=10293, pkg='com.android.deskclock',
+activity='com.android.deskclock.DeskClockTabActivity', from='2'},
+AppInfo{uid=10162, pkg='com.android.vending',
+activity='com.android.vending.AssetBrowserActivity', from='2'},
+AppInfo{uid=10173, pkg='com.google.android.googlequicksearchbox',
+activity='com.google.android.googlequicksearchbox.SearchActivity',
+from='2'}, AppInfo{uid=10339, pkg='com.flipkart.android',
+activity='com.flipkart.android.SplashActivity', from='2'},
+AppInfo{uid=10414, pkg='com.maxrave.simpmusic',
+activity='com.maxrave.simpmusic.AppIconLiquidGlass', from='2'},
+AppInfo{uid=10369, pkg='com.google.android.apps.youtube.creator',
+activity='com.google.android.apps.youtube.creator.main.MainActivity',
+from='2'}, AppInfo{uid=10430, pkg='com.boAt.hearables',
+activity='com.boAt.hearables.ui.main.SplashActivity', from='2'},
+AppInfo{uid=10411, pkg='com.instagram.android',
+activity='com.instagram.android.activity.MainTabActivity', from='2'},
+AppInfo{uid=10344, pkg='cris.org.in.prs.ima',
+activity='cris.org.in.prs.ima.MainActivity', from='2'}, AppInfo{uid=10315,
+pkg='com.linkedin.android',
+activity='com.linkedin.android.authenticator.LaunchActivityDefault',
+from='2'}, AppInfo{uid=10408, pkg='com.cambyte.okenscan',
+activity='com.intsig.camscanner.launcher.WelcomeDefaultActivity',
+from='2'}]
+12-19 12:37:24.975 D/MiuiDecorationController( 3424):
+relayout::taskId=1097, visible=false, bounds=Rect(0, 0 - 1220, 2712),
+focused=false, oldImmersive=false, newImmersive=false, windowMode=1,
+activityType=1, displayId=0, baseActivity=ComponentInfo{com.google.android.
+apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity}, to
+pActivity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.n
+bu.paisa.flutter.gpay.app.MainActivity}, callers=com.android.wm.shell.multi
+tasking.miuimultiwinswitch.miuiwindowdecor.decoration.MiuiDecorationControl
+ler.relayout:4 com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwin
+dowdecor.MulWinSwitchDecorViewModel.lambda$relayoutDecorations$12:5 com.and
+roid.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchD
+ecorViewModel.$r8$lambda$3XUvBAeRtPEOdi-13ite9VIoLt8:1 com.android.wm.shell
+.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinSwitchDecorViewModel
+$$ExternalSyntheticLambda9.accept:10
+java.util.concurrent.ConcurrentHashMap.forEach:1624
+12-19 12:37:24.982 D/MiuiDecorationController( 3424):
+relayout::taskId=1097, visible=false, bounds=Rect(0, 0 - 1220, 2712),
+focused=false, oldImmersive=false, newImmersive=false, windowMode=1,
+activityType=1, displayId=0, baseActivity=ComponentInfo{com.google.android.
+apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity}, to
+pActivity=ComponentInfo{com.google.android.apps.nbu.paisa.user/com.google.n
+bu.paisa.flutter.gpay.app.MainActivity}, callers=com.android.wm.shell.multi
+tasking.miuimultiwinswitch.miuiwindowdecor.decoration.MiuiDecorationControl
+ler.relayout:4 com.android.wm.shell.multitasking.miuimultiwinswitch.miuiwin
+dowdecor.decoration.MiuiDecorationController.updateNeedShowAndRelayout:38 c
+om.android.wm.shell.multitasking.miuimultiwinswitch.miuiwindowdecor.MulWinS
+witchDecorViewModel.lambda$disable$4:3 com.android.wm.shell.multitasking.mi
+uimultiwinswitch.miuiwindowdecor.MulWinSwitchDecorViewModel.$r8$lambda$lfZz
+nhn5bTM5EA7GvCf8XHKgFAY:1 com.android.wm.shell.multitasking.miuimultiwinswi
+tch.miuiwindowdecor.MulWinSwitchDecorViewModel$$ExternalSyntheticLambda6.ac
+cept:12
+12-19 12:37:25.011 D/ViewRootImplStubImpl(28073): ,
+surfaceView:io.flutter.embedding.android.FlutterSurfaceView{55a81b3
+V.E...... ......ID 0,0-1220,2712},
+SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]
+12-19 12:37:25.040 E/ActivityManagerWrapper( 3048):  mainTaskId=1097
+userId=0   windowMode=1   isExcludedFromRecents=false   baseIntent=Intent
+{ act=android.intent.action.MAIN flag=270532608 cmp=ComponentInfo{com.googl
+e.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.Launche
+rActivity} }
+12-19 12:37:25.055 D/RecentsTaskLoader( 3048): reloadTasksData
+[TaskKey{id=1097, stackId=0, baseIntent=Intent {
+act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER]
+flg=0x10200000 cmp=com.google.android.apps.nbu.paisa.user/com.google.nbu.pa
+isa.flutter.gpay.app.LauncherActivity }, userId=0,
+lastActiveTime=408218374, windowingMode=1, isThumbnailBlur=false,
+isAccessLocked=false, isScreening=false, topActivity=ComponentInfo{com.goog
+le.android.apps.nbu.paisa.user/com.google.nbu.paisa.flutter.gpay.app.MainAc
+tivity}, mHashCode=33604279}, title=Google Pay, titleDescription=GPay,
+bounds=null, isLaunchTarget=false, isStackTask=true, isSystemApp=false,
+isDockable=true, baseActivity=ComponentInfo{com.google.android.apps.nbu.pai
+sa.user/com.google.nbu.paisa.flutter.gpay.app.MainActivity},
+isLocked=false, mNeedHide=false, hasMultipleTasks=false, cti1Key=,
+cti2Key=, cti1Task=, cti2Task=]
+12-19 12:37:29.915 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:29.922 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:29.998 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.078 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.084 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.168 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.194 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.229 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.270 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.299 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.306 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.329 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.345 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.376 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.404 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.424 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.430 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.453 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.481 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.507 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.539 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.547 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.578 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.597 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.604 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.624 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.629 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.644 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.661 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.666 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.671 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.697 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.705 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.720 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.734 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.738 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.753 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.770 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.779 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.795 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.804 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.822 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.829 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.846 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.854 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.871 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.879 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.896 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.904 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.919 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.924 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.928 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.945 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.955 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:30.956 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.926 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.934 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.950 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.952 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.966 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.967 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:35.999 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.001 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.019 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.025 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.037 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.042 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.055 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.058 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.073 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.075 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.087 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.093 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.105 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.108 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.119 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.125 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.138 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.141 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.155 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.158 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.171 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.175 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.218 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.225 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.275 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.283 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.329 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.333 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.387 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.391 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.435 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.441 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.485 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.491 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.535 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.541 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.585 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.592 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.644 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.649 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.701 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.707 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.750 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.758 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.804 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.807 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.820 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:36.821 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:37.341 D/PdfHighlightDiag(28073): NATIVE page=1 mediaBox=(0.0,
+0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996, 841.92)
+cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=106.32356262207031, yDirAdj=537.75,
+widthDirAdj=6.85699462890625, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=113.17852020263672,
+yDirAdj=537.75, widthDirAdj=5.280670166015625,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=118.45762634277344, yDirAdj=537.75, widthDirAdj=4.74749755859375,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=123.20372009277344, yDirAdj=537.75,
+widthDirAdj=2.1094818115234375, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=125.31257629394531,
+yDirAdj=537.75, widthDirAdj=4.74749755859375,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=130.0586700439453, yDirAdj=537.75, widthDirAdj=5.280670166015625,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.17870708888465775, top=0.633423930167514,
+width=0.048769294562560836, height=0.005294725899098138}
+12-19 12:37:37.357 D/PdfHighlightDiag(28073): NATIVE page=6 mediaBox=(0.0,
+0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996, 841.92)
+cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=277.23040771484375, yDirAdj=165.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=282.9266662597656,
+yDirAdj=165.00006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=288.6228942871094, yDirAdj=165.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=294.3191223144531,
+yDirAdj=165.00006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=300.015380859375, yDirAdj=165.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=305.7116394042969,
+yDirAdj=165.00006103515625, widthDirAdj=5.697906494140625,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.4659648143011199, top=0.19072451336601223,
+width=0.05744779552852001, height=0.005256178842791045}
+12-19 12:37:37.360 D/PdfHighlightDiag(28073): NATIVE page=7 mediaBox=(0.0,
+0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996, 841.92)
+cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=294.3191223144531, yDirAdj=247.50006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=300.015380859375,
+yDirAdj=247.50006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=305.7116394042969, yDirAdj=247.50006103515625,
+widthDirAdj=5.697906494140625, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=311.4078674316406,
+yDirAdj=247.50006103515625, widthDirAdj=5.697906494140625,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=317.1040954589844, yDirAdj=247.50006103515625,
+widthDirAdj=5.697906494140625, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=322.80035400390625,
+yDirAdj=247.50006103515625, widthDirAdj=5.697906494140625,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.4946872758474096, top=0.28871482322281466,
+width=0.05744779552852001, height=0.005256178842791045}
+12-19 12:37:37.380 D/PdfHighlightDiag(28073): NATIVE page=15
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=154.9485626220703, yDirAdj=522.0000610351562,
+widthDirAdj=8.303115844726562, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=163.25067138671875,
+yDirAdj=522.0000610351562, widthDirAdj=6.394378662109375,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=169.64425659179688, yDirAdj=522.0000610351562,
+widthDirAdj=6.394378662109375, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=176.037841796875,
+yDirAdj=522.0000610351562, widthDirAdj=3.1943817138671875,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=179.23184204101562, yDirAdj=522.0000610351562,
+widthDirAdj=6.3943634033203125, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=185.62542724609375,
+yDirAdj=522.0000610351562, widthDirAdj=6.39434814453125,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.26043527765786495, top=0.6136034359362106,
+width=0.062308752189206534, height=0.006408051652937647}
+12-19 12:37:37.382 D/PdfHighlightDiag(28073): NATIVE page=16
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=99.90861511230469, yDirAdj=354.75006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=106.02194213867188,
+yDirAdj=354.75006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=112.1352767944336, yDirAdj=354.75006103515625,
+widthDirAdj=5.497505187988281, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=117.6313705444336,
+yDirAdj=354.75006103515625, widthDirAdj=2.4427413940429688,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=120.073486328125, yDirAdj=354.75006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=125.569580078125,
+yDirAdj=354.75006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.16792493894021887, top=0.41522722938049883,
+width=0.05340840684033688, height=0.006131175498950016}
+12-19 12:37:37.385 D/PdfHighlightDiag(28073): NATIVE page=17
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=149.11965942382812, yDirAdj=103.50006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=155.2329864501953,
+yDirAdj=103.50006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=161.3463134765625, yDirAdj=103.50006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=166.8424072265625,
+yDirAdj=103.50006103515625, widthDirAdj=2.4427490234375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=169.28451538085938, yDirAdj=103.50006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=174.78060913085938,
+yDirAdj=103.50006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.2506381424202981, top=0.11680219481660056,
+width=0.05340838119358741, height=0.006131175498950016}
+12-19 12:37:37.388 D/PdfHighlightDiag(28073): NATIVE page=18
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=196.06063842773438, yDirAdj=75.00006103515625,
+widthDirAdj=8.303131103515625, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=204.36276245117188,
+yDirAdj=75.00006103515625, widthDirAdj=6.39434814453125,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=210.75634765625, yDirAdj=75.00006103515625,
+widthDirAdj=6.39434814453125, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=217.14993286132812,
+yDirAdj=75.00006103515625, widthDirAdj=3.194366455078125,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=220.34390258789062, yDirAdj=75.00006103515625,
+widthDirAdj=6.3943634033203125, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=226.73748779296875,
+yDirAdj=75.00006103515625, widthDirAdj=6.3943634033203125,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.32953585333506225, top=0.08267412071208119,
+width=0.062308752189206534, height=0.006408051652937647}
+12-19 12:37:37.392 D/PdfHighlightDiag(28073): NATIVE page=19
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=218.4312744140625, yDirAdj=63.00006103515625,
+widthDirAdj=7.9402313232421875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=226.36949157714844,
+yDirAdj=63.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=232.4828338623047, yDirAdj=63.00006103515625,
+widthDirAdj=5.4974822998046875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=237.9789276123047,
+yDirAdj=63.00006103515625, widthDirAdj=2.4427337646484375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=240.42105102539062, yDirAdj=63.00006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=245.91714477539062,
+yDirAdj=63.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.36713609109068857, top=0.06869786088689755,
+width=0.05647568113663111, height=0.006131175498950016}
+12-19 12:37:37.394 D/PdfHighlightDiag(28073): NATIVE page=20
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=118.56909942626953, yDirAdj=113.25006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=124.68243408203125,
+yDirAdj=113.25006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=130.79576110839844, yDirAdj=113.25006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=136.29185485839844,
+yDirAdj=113.25006103515625, widthDirAdj=2.4427337646484375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=138.7339630126953, yDirAdj=113.25006103515625,
+widthDirAdj=5.4975128173828125, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=144.2300567626953,
+yDirAdj=113.25006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.19928920803247988, top=0.1283828677996772,
+width=0.053408394016962145, height=0.006131175498950016}
+12-19 12:37:37.396 D/PdfHighlightDiag(28073): NATIVE page=21
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=443.630615234375, yDirAdj=378.00006103515625,
+widthDirAdj=6.11492919921875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=449.74395751953125,
+yDirAdj=378.00006103515625, widthDirAdj=6.11492919921875,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=455.8572998046875, yDirAdj=378.00006103515625,
+widthDirAdj=5.497528076171875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=461.3533935546875,
+yDirAdj=378.00006103515625, widthDirAdj=2.4427490234375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=463.7955322265625, yDirAdj=378.00006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=469.2916259765625,
+yDirAdj=378.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.7456478492020373, top=0.4428426803401431,
+width=0.05340848378058529, height=0.006131175498950016}
+12-19 12:37:37.399 D/PdfHighlightDiag(28073): NATIVE page=22
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=106.32356262207031, yDirAdj=507.75006103515625,
+widthDirAdj=6.85699462890625, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=113.17852020263672,
+yDirAdj=507.75006103515625, widthDirAdj=5.280670166015625,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=118.45762634277344, yDirAdj=507.75006103515625,
+widthDirAdj=4.74749755859375, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=123.20372009277344,
+yDirAdj=507.75006103515625, widthDirAdj=2.1094818115234375,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=125.31257629394531, yDirAdj=507.75006103515625,
+widthDirAdj=4.74749755859375, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=130.0586700439453,
+yDirAdj=507.75006103515625, widthDirAdj=5.280670166015625,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.17870708888465775, top=0.5977911627147843,
+width=0.048769294562560836, height=0.005294725899098138}
+12-19 12:37:37.402 D/PdfHighlightDiag(28073): NATIVE page=23
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=186.0906982421875, yDirAdj=327.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=191.7869415283203,
+yDirAdj=327.00006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=197.48318481445312, yDirAdj=327.00006103515625,
+widthDirAdj=5.6979217529296875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=203.17941284179688,
+yDirAdj=327.00006103515625, widthDirAdj=5.6979217529296875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=208.87564086914062, yDirAdj=327.00006103515625,
+widthDirAdj=5.6979217529296875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=214.57186889648438,
+yDirAdj=327.00006103515625, widthDirAdj=5.6979217529296875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.3127785236992379, top=0.38314184908482424,
+width=0.0574477185882716, height=0.005256178842791045}
+12-19 12:37:37.404 D/PdfHighlightDiag(28073): NATIVE page=24
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=6
+rawBounds[xDirAdj=87.40667724609375, yDirAdj=66.00006103515625,
+widthDirAdj=6.7161865234375, heightDirAdj=5.159275054931641
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=94.12113952636719,
+yDirAdj=66.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.159275054931641 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=100.2344741821289, yDirAdj=66.00006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.159275054931641
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=106.34780883789062,
+yDirAdj=66.00006103515625, widthDirAdj=3.0547561645507812,
+heightDirAdj=5.159275054931641 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=109.40178680419922, yDirAdj=66.00006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.159275054931641
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=115.51512145996094,
+yDirAdj=66.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.159275054931641 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.14691186463768735, top=0.07226433297131647,
+width=0.057522094161732915, height=0.006127987409323912}
+12-19 12:37:37.499 I/flutter (28073): PdfHighlightDiag/FLUTTER page=1
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 10.0, 365.4, 513.2)
+pageViewport=Rect.fromLTRB(10.0, -9413.4, 365.4, -8910.2) scale=(1.0,1.0)
+translation=(-0.0,-9423.363215291596) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(73.5, 328.7, 90.8, 331.4)
+viewportMatch=Rect.fromLTRB(73.5, -9094.6, 90.8, -9092.0)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -9413.4)
+12-19 12:37:37.501 I/flutter (28073): PdfHighlightDiag/FLUTTER page=6
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 2575.8, 365.4, 3079.0)
+pageViewport=Rect.fromLTRB(10.0, -6847.6, 365.4, -6344.4) scale=(1.0,1.0)
+translation=(-0.0,-9423.363215291596) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(175.6, 2671.8, 196.0, 2674.4)
+viewportMatch=Rect.fromLTRB(175.6, -6751.6, 196.0, -6748.9)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -6847.6)
+12-19 12:37:37.503 I/flutter (28073): PdfHighlightDiag/FLUTTER page=7
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 3089.0, 365.4, 3592.1)
+pageViewport=Rect.fromLTRB(10.0, -6334.4, 365.4, -5831.2) scale=(1.0,1.0)
+translation=(-0.0,-9423.363215291596) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(185.8, 3234.2, 206.2, 3236.9)
+viewportMatch=Rect.fromLTRB(185.8, -6189.1, 206.2, -6186.5)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -6334.4)
+12-19 12:37:37.505 I/flutter (28073): PdfHighlightDiag/FLUTTER page=15
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 7194.3, 365.4, 7697.4)
+pageViewport=Rect.fromLTRB(10.0, -2229.1, 365.4, -1725.9) scale=(1.0,1.0)
+translation=(-0.0,-9423.363215291596) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(102.6, 7503.0, 124.7, 7506.2)
+viewportMatch=Rect.fromLTRB(102.6, -1920.3, 124.7, -1917.1)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -2229.1)
+12-19 12:37:37.518 I/flutter (28073): PdfHighlightDiag/FLUTTER page=16
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 7707.4, 365.4, 8210.6)
+pageViewport=Rect.fromLTRB(10.0, 833.2, 365.4, 1336.4) scale=(1.0,1.0)
+translation=(-0.0,-6874.232865296873) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(69.7, 7916.4, 88.7, 7919.4)
+viewportMatch=Rect.fromLTRB(69.7, 1042.1, 88.7, 1045.2)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 833.2)
+12-19 12:37:37.524 I/flutter (28073): PdfHighlightDiag/FLUTTER page=17
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 8220.6, 365.4, 8723.8)
+pageViewport=Rect.fromLTRB(10.0, 1346.4, 365.4, 1849.5) scale=(1.0,1.0)
+translation=(-0.0,-6874.232865296873) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(99.1, 8279.4, 118.1, 8282.5)
+viewportMatch=Rect.fromLTRB(99.1, 1405.1, 118.1, 1408.2)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 1346.4)
+12-19 12:37:37.536 I/flutter (28073): PdfHighlightDiag/FLUTTER page=18
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 8733.8, 365.4, 9236.9)
+pageViewport=Rect.fromLTRB(10.0, 3002.0, 365.4, 3505.2) scale=(1.0,1.0)
+translation=(-0.0,-5731.762636624846) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(127.1, 8775.4, 149.3, 8778.6)
+viewportMatch=Rect.fromLTRB(127.1, 3043.6, 149.3, 3046.8)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 3002.0)
+12-19 12:37:37.541 I/flutter (28073): PdfHighlightDiag/FLUTTER page=19
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 9246.9, 365.4, 9750.1)
+pageViewport=Rect.fromLTRB(10.0, 3515.2, 365.4, 4018.3) scale=(1.0,1.0)
+translation=(-0.0,-5731.762636624846) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(140.5, 9281.5, 160.5, 9284.6)
+viewportMatch=Rect.fromLTRB(140.5, 3549.7, 160.5, 3552.8)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 3515.2)
+12-19 12:37:37.553 I/flutter (28073): PdfHighlightDiag/FLUTTER page=20
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 9760.1, 365.4, 10263.2)
+pageViewport=Rect.fromLTRB(10.0, 5198.7, 365.4, 5701.9) scale=(1.0,1.0)
+translation=(-0.0,-4561.378837548767) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(80.8, 9824.7, 99.8, 9827.8)
+viewportMatch=Rect.fromLTRB(80.8, 5263.3, 99.8, 5266.4)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 5198.7)
+12-19 12:37:37.573 I/flutter (28073): PdfHighlightDiag/FLUTTER page=21
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 10273.2, 365.4, 10776.4)
+pageViewport=Rect.fromLTRB(10.0, 6827.2, 365.4, 7330.3) scale=(1.0,1.0)
+translation=(-0.0,-3446.0640839022426) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(275.0, 10496.1, 294.0, 10499.2)
+viewportMatch=Rect.fromLTRB(275.0, 7050.0, 294.0, 7053.1)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 6827.2)
+12-19 12:37:37.583 I/flutter (28073): PdfHighlightDiag/FLUTTER page=22
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 10786.4, 365.4, 11289.6)
+pageViewport=Rect.fromLTRB(10.0, 7340.3, 365.4, 7843.5) scale=(1.0,1.0)
+translation=(-0.0,-3446.0640839022426) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(73.5, 11087.2, 90.8, 11089.9)
+viewportMatch=Rect.fromLTRB(73.5, 7641.1, 90.8, 7643.8)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 7340.3)
+12-19 12:37:37.596 I/flutter (28073): PdfHighlightDiag/FLUTTER page=23
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 11299.6, 365.4, 11802.7)
+pageViewport=Rect.fromLTRB(10.0, 9345.0, 365.4, 9848.1) scale=(1.0,1.0)
+translation=(-0.0,-1954.5960757467467) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(121.2, 11492.4, 141.6, 11495.0)
+viewportMatch=Rect.fromLTRB(121.2, 9537.8, 141.6, 9540.4)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 9345.0)
+12-19 12:37:37.599 I/flutter (28073): PdfHighlightDiag/FLUTTER page=24
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+718.5) pageScene=Rect.fromLTRB(10.0, 11812.7, 365.4, 12315.9)
+pageViewport=Rect.fromLTRB(10.0, 9858.1, 365.4, 10361.3) scale=(1.0,1.0)
+translation=(-0.0,-1954.5960757467467) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(62.2, 11849.1, 82.7, 11852.2)
+viewportMatch=Rect.fromLTRB(62.2, 9894.5, 82.7, 9897.6)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 9858.1)
+12-19 12:37:50.435 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.443 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.525 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.601 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.661 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.671 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.703 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.712 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.748 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.752 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.774 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.791 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.815 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.839 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.870 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.904 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.941 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:50.973 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.003 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.044 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.051 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.072 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.092 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.101 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.120 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.125 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.147 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.150 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.171 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.175 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.204 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.208 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.226 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.234 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.260 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.267 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.284 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.293 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.311 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.317 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.334 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.343 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.359 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.367 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.385 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.391 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.415 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.421 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.424 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.443 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.450 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.469 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.475 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.484 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.485 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.774 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.782 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.800 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.807 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.829 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.832 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.879 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.883 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.891 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.911 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.915 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.934 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.940 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.960 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.966 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.987 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:51.990 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.010 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.015 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.035 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.040 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.064 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.069 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.074 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.105 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.108 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.117 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.144 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.149 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.250 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.256 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.363 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.369 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.374 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.463 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.466 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.472 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.557 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.565 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.669 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.672 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.683 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.754 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.763 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.835 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.838 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.917 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.922 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.994 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:52.997 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.005 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.070 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.082 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.082 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.368 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.370 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.442 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.445 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.518 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.554 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.563 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.593 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.596 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.603 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.624 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.628 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.661 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.673 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.709 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.714 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.721 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.754 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.762 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.801 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.805 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.811 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.835 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.846 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.879 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.888 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.924 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.929 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:53.964 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.000 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.008 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.011 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.033 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.037 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.044 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.074 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.077 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.102 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.111 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.147 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.154 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.179 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.185 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.214 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.218 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.241 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.244 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.282 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.288 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.293 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.309 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.318 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.337 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.344 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.345 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.671 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.675 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.693 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.727 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.736 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.788 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.793 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.801 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.829 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.834 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.867 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.877 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.908 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.919 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.955 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.960 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.968 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.985 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:54.992 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.009 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.017 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.044 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.051 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.090 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.095 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.101 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.136 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.143 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.235 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.244 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.346 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.349 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.440 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.449 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.557 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.566 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.654 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.657 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.722 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.723 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.731 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.787 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.794 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.798 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.867 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.873 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.957 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:55.966 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.050 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.058 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.175 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.194 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.198 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.314 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.322 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.397 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.478 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.584 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.604 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.613 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.633 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.638 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.658 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.663 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.686 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.689 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.696 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.718 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.721 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.747 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.755 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.796 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.806 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.835 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.857 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.863 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.889 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.898 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.934 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.939 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.968 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.971 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:56.979 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.000 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.004 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.023 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.029 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.047 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.054 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.073 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.079 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.098 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.104 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.123 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.129 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.148 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.153 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.172 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.179 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.198 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.205 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.226 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.228 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.237 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.259 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.262 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.273 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:37:57.273 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.925 D/PdfHighlightDiag(28073): NATIVE page=1 mediaBox=(0.0,
+0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996, 841.92)
+cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=106.32356262207031, yDirAdj=537.75,
+widthDirAdj=6.85699462890625, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=113.17852020263672,
+yDirAdj=537.75, widthDirAdj=5.280670166015625,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=118.45762634277344, yDirAdj=537.75, widthDirAdj=4.74749755859375,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=123.20372009277344, yDirAdj=537.75,
+widthDirAdj=2.1094818115234375, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0] rawBoundsTruncated=false;
+yConvention=yDirAdj is top-down at the baseline edge; for horizontal text
+glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.17870708888465775, top=0.633423930167514,
+width=0.031917507948440595, height=0.005294725899098138}
+12-19 12:38:01.938 D/PdfHighlightDiag(28073): NATIVE page=6 mediaBox=(0.0,
+0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996, 841.92)
+cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=277.23040771484375, yDirAdj=165.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=282.9266662597656,
+yDirAdj=165.00006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=288.6228942871094, yDirAdj=165.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=294.3191223144531,
+yDirAdj=165.00006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.4659648143011199, top=0.19072451336601223,
+width=0.03829947073316055, height=0.005256178842791045}
+12-19 12:38:01.941 D/PdfHighlightDiag(28073): NATIVE page=7 mediaBox=(0.0,
+0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996, 841.92)
+cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=294.3191223144531, yDirAdj=247.50006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=300.015380859375,
+yDirAdj=247.50006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=305.7116394042969, yDirAdj=247.50006103515625,
+widthDirAdj=5.697906494140625, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=311.4078674316406,
+yDirAdj=247.50006103515625, widthDirAdj=5.697906494140625,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.4946872758474096, top=0.28871482322281466,
+width=0.03829947073316055, height=0.005256178842791045}
+12-19 12:38:01.948 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.951 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.963 D/PdfHighlightDiag(28073): NATIVE page=15
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=154.9485626220703, yDirAdj=522.0000610351562,
+widthDirAdj=8.303115844726562, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=163.25067138671875,
+yDirAdj=522.0000610351562, widthDirAdj=6.394378662109375,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=169.64425659179688, yDirAdj=522.0000610351562,
+widthDirAdj=6.394378662109375, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=176.037841796875,
+yDirAdj=522.0000610351562, widthDirAdj=3.1943817138671875,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.26043527765786495, top=0.6136034359362106,
+width=0.04081562203010641, height=0.006408051652937647}
+12-19 12:38:01.965 D/PdfHighlightDiag(28073): NATIVE page=16
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=99.90861511230469, yDirAdj=354.75006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=106.02194213867188,
+yDirAdj=354.75006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=112.1352767944336, yDirAdj=354.75006103515625,
+widthDirAdj=5.497505187988281, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=117.6313705444336,
+yDirAdj=354.75006103515625, widthDirAdj=2.4427413940429688,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.16792493894021887, top=0.41522722938049883,
+width=0.03389387210930357, height=0.006131175498950016}
+12-19 12:38:01.967 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.967 D/PdfHighlightDiag(28073): NATIVE page=17
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=149.11965942382812, yDirAdj=103.50006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=155.2329864501953,
+yDirAdj=103.50006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=161.3463134765625, yDirAdj=103.50006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=166.8424072265625,
+yDirAdj=103.50006103515625, widthDirAdj=2.4427490234375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.2506381424202981, top=0.11680219481660056,
+width=0.03389387210930357, height=0.006131175498950016}
+12-19 12:38:01.968 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.970 D/PdfHighlightDiag(28073): NATIVE page=18
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=196.06063842773438, yDirAdj=75.00006103515625,
+widthDirAdj=8.303131103515625, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=204.36276245117188,
+yDirAdj=75.00006103515625, widthDirAdj=6.39434814453125,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=210.75634765625, yDirAdj=75.00006103515625,
+widthDirAdj=6.39434814453125, heightDirAdj=5.395066738128662
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=217.14993286132812,
+yDirAdj=75.00006103515625, widthDirAdj=3.194366455078125,
+heightDirAdj=5.395066738128662 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.32953585333506225, top=0.08267412071208119,
+width=0.04081562203010641, height=0.006408051652937647}
+12-19 12:38:01.973 D/PdfHighlightDiag(28073): NATIVE page=19
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=218.4312744140625, yDirAdj=63.00006103515625,
+widthDirAdj=7.9402313232421875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=226.36949157714844,
+yDirAdj=63.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=232.4828338623047, yDirAdj=63.00006103515625,
+widthDirAdj=5.4974822998046875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=237.9789276123047,
+yDirAdj=63.00006103515625, widthDirAdj=2.4427337646484375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.36713609109068857, top=0.06869786088689755,
+width=0.03696112075884833, height=0.006131175498950016}
+12-19 12:38:01.975 D/PdfHighlightDiag(28073): NATIVE page=20
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=118.56909942626953, yDirAdj=113.25006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=124.68243408203125,
+yDirAdj=113.25006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=130.79576110839844, yDirAdj=113.25006103515625,
+widthDirAdj=5.49749755859375, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=136.29185485839844,
+yDirAdj=113.25006103515625, widthDirAdj=2.4427337646484375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.19928920803247988, top=0.1283828677996772,
+width=0.03389385928592884, height=0.006131175498950016}
+12-19 12:38:01.977 D/PdfHighlightDiag(28073): NATIVE page=21
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=443.630615234375, yDirAdj=378.00006103515625,
+widthDirAdj=6.11492919921875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=449.74395751953125,
+yDirAdj=378.00006103515625, widthDirAdj=6.11492919921875,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=455.8572998046875, yDirAdj=378.00006103515625,
+widthDirAdj=5.497528076171875, heightDirAdj=5.161959171295166
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=461.3533935546875,
+yDirAdj=378.00006103515625, widthDirAdj=2.4427490234375,
+heightDirAdj=5.161959171295166 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.7456478492020373, top=0.4428426803401431,
+width=0.03389392340280251, height=0.006131175498950016}
+12-19 12:38:01.980 D/PdfHighlightDiag(28073): NATIVE page=22
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=106.32356262207031, yDirAdj=507.75006103515625,
+widthDirAdj=6.85699462890625, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=113.17852020263672,
+yDirAdj=507.75006103515625, widthDirAdj=5.280670166015625,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=118.45762634277344, yDirAdj=507.75006103515625,
+widthDirAdj=4.74749755859375, heightDirAdj=4.457735538482666
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=123.20372009277344,
+yDirAdj=507.75006103515625, widthDirAdj=2.1094818115234375,
+heightDirAdj=4.457735538482666 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.17870708888465775, top=0.5977911627147843,
+width=0.031917507948440595, height=0.005294725899098138}
+12-19 12:38:01.983 D/PdfHighlightDiag(28073): NATIVE page=23
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=186.0906982421875, yDirAdj=327.00006103515625,
+widthDirAdj=5.69793701171875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=191.7869415283203,
+yDirAdj=327.00006103515625, widthDirAdj=5.69793701171875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=197.48318481445312, yDirAdj=327.00006103515625,
+widthDirAdj=5.6979217529296875, heightDirAdj=4.425282001495361
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=203.17941284179688,
+yDirAdj=327.00006103515625, widthDirAdj=5.6979217529296875,
+heightDirAdj=4.425282001495361 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.3127785236992379, top=0.38314184908482424,
+width=0.03829944508641108, height=0.005256178842791045}
+12-19 12:38:01.984 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.985 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:01.985 D/PdfHighlightDiag(28073): NATIVE page=24
+mediaBox=(0.0, 0.0, 594.95996, 841.92) cropBox=(0.0, 0.0, 594.95996,
+841.92) cropOriginOffset=(x=0.0, y=0.0) rotation=0; rawBoundsCount=4
+rawBounds[xDirAdj=87.40667724609375, yDirAdj=66.00006103515625,
+widthDirAdj=6.7161865234375, heightDirAdj=5.159275054931641
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=94.12113952636719,
+yDirAdj=66.00006103515625, widthDirAdj=6.114898681640625,
+heightDirAdj=5.159275054931641 (PDFBox.getHeightDir), textDirection=0;
+xDirAdj=100.2344741821289, yDirAdj=66.00006103515625,
+widthDirAdj=6.114898681640625, heightDirAdj=5.159275054931641
+(PDFBox.getHeightDir), textDirection=0; xDirAdj=106.34780883789062,
+yDirAdj=66.00006103515625, widthDirAdj=3.0547561645507812,
+heightDirAdj=5.159275054931641 (PDFBox.getHeightDir), textDirection=0]
+rawBoundsTruncated=false; yConvention=yDirAdj is top-down at the baseline
+edge; for horizontal text glyphTop=yDirAdj-heightDir, glyphBottom=yDirAdj;
+normalizedRects={left=0.14691186463768735, top=0.07226433297131647,
+width=0.03697036641203206, height=0.006127987409323912}
+12-19 12:38:02.011 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.018 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.050 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.079 I/flutter (28073): PdfHighlightDiag/FLUTTER page=1
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 10.0, 365.4, 513.2)
+pageViewport=Rect.fromLTRB(10.0, -10877.8, 365.4, -10374.6)
+scale=(1.0,1.0) translation=(-0.0,-10887.770781802308)
+normalizedMatch=Instance of '_PdfSearchRect'
+sceneMatch=Rect.fromLTRB(73.5, 328.7, 84.9, 331.4)
+viewportMatch=Rect.fromLTRB(73.5, -10559.1, 84.9, -10556.4)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -10877.8)
+12-19 12:38:02.080 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.085 I/flutter (28073): PdfHighlightDiag/FLUTTER page=6
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 2575.8, 365.4, 3079.0)
+pageViewport=Rect.fromLTRB(10.0, -8312.0, 365.4, -7808.8) scale=(1.0,1.0)
+translation=(-0.0,-10887.770781802308) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(175.6, 2671.8, 189.2, 2674.4)
+viewportMatch=Rect.fromLTRB(175.6, -8216.0, 189.2, -8213.3)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -8312.0)
+12-19 12:38:02.086 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.101 I/flutter (28073): PdfHighlightDiag/FLUTTER page=7
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 3089.0, 365.4, 3592.1)
+pageViewport=Rect.fromLTRB(10.0, -6534.8, 365.4, -6031.6) scale=(1.0,1.0)
+translation=(-0.0,-9623.757324870829) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(185.8, 3234.2, 199.4, 3236.9)
+viewportMatch=Rect.fromLTRB(185.8, -6389.5, 199.4, -6386.9)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -6534.8)
+12-19 12:38:02.102 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.107 I/flutter (28073): PdfHighlightDiag/FLUTTER page=15
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 7194.3, 365.4, 7697.4)
+pageViewport=Rect.fromLTRB(10.0, -2429.5, 365.4, -1926.3) scale=(1.0,1.0)
+translation=(-0.0,-9623.757324870829) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(102.6, 7503.0, 117.1, 7506.2)
+viewportMatch=Rect.fromLTRB(102.6, -2120.7, 117.1, -2117.5)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -2429.5)
+12-19 12:38:02.109 I/flutter (28073): PdfHighlightDiag/FLUTTER page=16
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 7707.4, 365.4, 8210.6)
+pageViewport=Rect.fromLTRB(10.0, -1916.3, 365.4, -1413.2) scale=(1.0,1.0)
+translation=(-0.0,-9623.757324870829) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(69.7, 7916.4, 81.7, 7919.4)
+viewportMatch=Rect.fromLTRB(69.7, -1707.4, 81.7, -1704.3)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, -1916.3)
+12-19 12:38:02.110 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.127 I/flutter (28073): PdfHighlightDiag/FLUTTER page=17
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 8220.6, 365.4, 8723.8)
+pageViewport=Rect.fromLTRB(10.0, 75.8, 365.4, 579.0) scale=(1.0,1.0)
+translation=(-0.0,-8144.797263430728) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(99.1, 8279.4, 111.1, 8282.5)
+viewportMatch=Rect.fromLTRB(99.1, 134.6, 111.1, 137.7)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 75.8)
+12-19 12:38:02.130 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.135 I/flutter (28073): PdfHighlightDiag/FLUTTER page=18
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 8733.8, 365.4, 9236.9)
+pageViewport=Rect.fromLTRB(10.0, 589.0, 365.4, 1092.1) scale=(1.0,1.0)
+translation=(-0.0,-8144.797263430728) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(127.1, 8775.4, 141.6, 8778.6)
+viewportMatch=Rect.fromLTRB(127.1, 630.6, 141.6, 633.8)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 589.0)
+12-19 12:38:02.146 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.152 I/flutter (28073): PdfHighlightDiag/FLUTTER page=19
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 9246.9, 365.4, 9750.1)
+pageViewport=Rect.fromLTRB(10.0, 2942.0, 365.4, 3445.1) scale=(1.0,1.0)
+translation=(-0.0,-6304.93890028733) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(140.5, 9281.5, 153.6, 9284.6)
+viewportMatch=Rect.fromLTRB(140.5, 2976.6, 153.6, 2979.6)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 2942.0)
+12-19 12:38:02.166 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.178 I/flutter (28073): PdfHighlightDiag/FLUTTER page=20
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 9760.1, 365.4, 10263.2)
+pageViewport=Rect.fromLTRB(10.0, 6000.8, 365.4, 6504.0) scale=(1.0,1.0)
+translation=(-0.0,-3759.26422339219) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(80.8, 9824.7, 92.9, 9827.8)
+viewportMatch=Rect.fromLTRB(80.8, 6065.4, 92.9, 6068.5)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 6000.8)
+12-19 12:38:02.181 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.197 I/flutter (28073): PdfHighlightDiag/FLUTTER page=21
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 10273.2, 365.4, 10776.4)
+pageViewport=Rect.fromLTRB(10.0, 7654.8, 365.4, 8158.0) scale=(1.0,1.0)
+translation=(-0.0,-2618.431156517092) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(275.0, 10496.1, 287.0, 10499.2)
+viewportMatch=Rect.fromLTRB(275.0, 7877.6, 287.0, 7880.7)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 7654.8)
+12-19 12:38:02.198 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.218 I/flutter (28073): PdfHighlightDiag/FLUTTER page=22
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 10786.4, 365.4, 11289.6)
+pageViewport=Rect.fromLTRB(10.0, 9096.2, 365.4, 9599.4) scale=(1.0,1.0)
+translation=(-0.0,-1690.1630940090884) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(73.5, 11087.2, 84.9, 11089.9)
+viewportMatch=Rect.fromLTRB(73.5, 9397.0, 84.9, 9399.7)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 9096.2)
+12-19 12:38:02.219 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.226 I/flutter (28073): PdfHighlightDiag/FLUTTER page=23
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 11299.6, 365.4, 11802.7)
+pageViewport=Rect.fromLTRB(10.0, 9609.4, 365.4, 10112.6) scale=(1.0,1.0)
+translation=(-0.0,-1690.1630940090884) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(121.2, 11492.4, 134.8, 11495.0)
+viewportMatch=Rect.fromLTRB(121.2, 9802.2, 134.8, 9804.8)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 9609.4)
+12-19 12:38:02.236 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.239 I/flutter (28073): PdfHighlightDiag/FLUTTER page=24
+pdfxTextureSource=594.0x841.0 pageSizeError=null overlaySize=Size(375.4,
+734.5) pageScene=Rect.fromLTRB(10.0, 11812.7, 365.4, 12315.9)
+pageViewport=Rect.fromLTRB(10.0, 11173.4, 365.4, 11676.6) scale=(1.0,1.0)
+translation=(-0.0,-639.3232894147559) normalizedMatch=Instance of
+'_PdfSearchRect' sceneMatch=Rect.fromLTRB(62.2, 11849.1, 75.3, 11852.2)
+viewportMatch=Rect.fromLTRB(62.2, 11209.8, 75.3, 11212.9)
+normalizedOrigin=(0,0) viewportOrigin=Offset(10.0, 11173.4)
+12-19 12:38:02.256 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.264 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.300 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.338 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.365 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.401 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.409 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.423 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.426 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.433 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.505 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.508 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.570 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.576 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.643 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.651 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.714 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.716 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.725 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.798 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.801 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.809 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.875 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.883 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.947 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.949 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:02.959 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.017 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.025 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.033 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.041 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.114 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.118 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+12-19 12:38:03.119 D/FlutterJNI(28073): Sending viewport metrics to the
+engine.
+PS C:\Users\palla\Downloads\FileSpace\FileSpace>

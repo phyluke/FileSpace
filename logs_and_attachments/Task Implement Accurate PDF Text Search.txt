@@ -1,0 +1,129 @@
+Task: Implement Accurate PDF Text Search and Character-Level Highlighting
+
+Analyze the existing PDF viewer and implement a robust, production-ready PDF text search and highlighting mechanism.
+
+Primary Objective
+
+When a user searches for a word, phrase, or sentence in a PDF, highlight only the exact matching text, accurately covering the characters according to their actual position, dimensions, and font size.
+
+The highlight must align precisely with the searched text, not the entire text line, paragraph, or text block.
+
+1. Exact Text Matching
+Implement accurate text matching against extracted PDF text.
+Highlight only the exact characters matching the search query.
+Support multiple occurrences across the document.
+Support case-sensitive and case-insensitive searches.
+Support partial-word and complete-phrase searches.
+Handle whitespace differences, line breaks, and text spanning multiple PDF text items.
+Handle Unicode characters, ligatures, and complex scripts wherever supported.
+Maintain a mapping between normalized search text and the original PDF character positions.
+2. Character-Level Coordinate Calculation
+Extract PDF text along with its transformation matrix, font size, width, height, font information, and text direction.
+Determine the exact character range corresponding to each search result.
+Calculate individual character positions using actual glyph metrics or reliable text-layer positioning.
+Do not assume that all characters have equal widths.
+Do not calculate character positions simply by dividing the text-item width by its character count.
+Support variable-width fonts, bold, italic, kerning, and different font sizes within the same line.
+3. Accurate Highlight Dimensions
+
+Calculate highlight rectangles based on the actual dimensions and positions of the matched text.
+
+Requirements:
+
+Highlight width must match the searched characters.
+Highlight height must correspond to the actual rendered font size.
+Preserve the correct baseline and vertical alignment.
+Support different font sizes within the same line.
+Generate separate rectangles for matches spanning multiple visual lines.
+Avoid highlighting adjacent characters or unrelated text.
+4. PDF Coordinate System and Zoom
+Correctly convert PDF coordinates into browser viewport coordinates.
+Account for page scaling, zooming, rotation, and page dimensions.
+Recalculate highlight positions whenever the viewport changes.
+Keep highlights synchronized with the PDF text layer.
+Ensure accurate alignment during scrolling and responsive resizing.
+5. Multiple-Line and Multiple-Item Matching
+
+Handle search phrases that:
+
+Exist within a single text item.
+Span multiple text items.
+Continue across multiple visual lines.
+Appear in different sections of the same page.
+Appear across multiple pages.
+
+Group matched characters into the smallest practical set of visual highlight rectangles without losing accuracy.
+
+6. Highlight Rendering
+Use a dedicated highlight overlay or integrate with the existing PDF text layer.
+Use a consistent, semi-transparent highlight color.
+Ensure highlights do not interfere with text selection or clicking.
+Support navigation between search results.
+Scroll to the correct page and highlight the active occurrence.
+Visually distinguish the currently selected result from other matches.
+7. Performance and Reliability
+Avoid repeatedly extracting PDF text for every keystroke.
+Build and cache a searchable text index per page.
+Reuse extracted text and positional information.
+Debounce search input when appropriate.
+Efficiently render highlights only for relevant pages.
+Clean up outdated highlights when the search query changes.
+Prevent coordinate drift during repeated zoom and rotation operations.
+8. Important Technical Constraints
+
+If using PDF.js:
+
+Use page.getTextContent() to extract text.
+Use the PDF.js viewport transformation APIs.
+Reuse the PDF.js text layer wherever possible.
+Account for the fact that text content items are generally text runs, not individual character bounding boxes.
+Do not assume a text item's width is evenly distributed across its characters.
+Use actual font metrics or accurately measured text-layer character positions when necessary.
+9. Testing and Validation
+
+Test the implementation against PDFs containing:
+
+Different font sizes on the same page.
+Bold and italic text.
+Different font families.
+Long search phrases.
+Repeated words and phrases.
+Multi-line paragraphs.
+Rotated text.
+Tables and columns.
+Unicode and multilingual content.
+Scanned PDFs (identify when OCR is required).
+
+Verify that:
+
+Only the exact matching characters are highlighted.
+Highlight width and height match the rendered text.
+Highlights remain aligned at different zoom levels.
+Multiple search results are highlighted independently.
+Multi-line matches are handled correctly.
+Existing PDF viewer functionality is not broken.
+10. Implementation Instructions
+
+Before modifying the code:
+
+Analyze the existing PDF rendering and text extraction architecture.
+Identify how search results are currently calculated.
+Identify how highlight rectangles are currently positioned.
+Determine the root cause of any coordinate or text-matching inaccuracies.
+
+Then implement the solution within the existing architecture.
+
+Do not rewrite unrelated components or introduce unnecessary dependencies.
+
+Preserve existing functionality, UI behavior, and APIs wherever possible.
+
+Provide:
+
+The root cause of the existing issue.
+The implementation changes.
+The coordinate calculation approach.
+The text matching and character-position mapping approach.
+Edge cases handled.
+Test results.
+
+Final acceptance criterion: Searching for any word or phrase must highlight precisely the corresponding visible characters in the PDF, with accurate width, height, and positioning according to the actual rendered text and font size. The highlight must remain accurate during zooming, scrolling, and page rotation.

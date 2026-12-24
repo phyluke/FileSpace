@@ -1,0 +1,238 @@
+PS M:\Projects\File-Space\FileSpace> $ErrorActionPreference = 'Stop'
+PS M:\Projects\File-Space\FileSpace> $projectRoot = 'M:\Projects\File-Space\FileSpace'
+PS M:\Projects\File-Space\FileSpace> $target = '192.168.1.6:44105'
+PS M:\Projects\File-Space\FileSpace> Set-Location $projectRoot
+PS M:\Projects\File-Space\FileSpace>
+PS M:\Projects\File-Space\FileSpace> $homeFile = Join-Path $projectRoot 'lib\screens\home_screen.dart'
+PS M:\Projects\File-Space\FileSpace> if (Test-Path $homeFile) {
+>>     $homeSrc = Get-Content $homeFile -Raw
+>>     if ($homeSrc -notmatch '_lastInvalidCapacityLog') {
+>>         $homeSrc = $homeSrc -replace '(class _HomeScreenState[^{]*\{)', "`$1`r`n  DateTime? _lastInvalidCapacityLog;"
+>>         $homeSrc = $homeSrc -replace 'returned invalid capacity', 'returned invalid capacity (throttled)'
+>>         Set-Content -Path $homeFile -Value $homeSrc -NoNewline
+>>     }
+>> }
+PS M:\Projects\File-Space\FileSpace>
+PS M:\Projects\File-Space\FileSpace> # Rebuild/reinstall only if you want the home_screen.dart tweak in the APK:
+PS M:\Projects\File-Space\FileSpace> # flutter build apk --debug --no-pub
+PS M:\Projects\File-Space\FileSpace> # adb -s $target install -r build\app\outputs\flutter-apk\app-debug.apk
+PS M:\Projects\File-Space\FileSpace>
+PS M:\Projects\File-Space\FileSpace> $logFile = Join-Path $projectRoot ('filespace_sftp_to_local_' + (Get-Date -Format 'yyyyMMdd_HHmmss') + '.txt')
+PS M:\Projects\File-Space\FileSpace> adb -s $target shell am force-stop com.phyluke.filespace
+PS M:\Projects\File-Space\FileSpace> adb -s $target shell monkey -p com.phyluke.filespace -c android.intent.category.LAUNCHER 1 | Out-Null
+args: [-p, com.phyluke.filespace, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.phyluke.filespace"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.phyluke.filespace"
+data="android.intent.category.LAUNCHER"
+PS M:\Projects\File-Space\FileSpace> Start-Sleep -Seconds 2
+PS M:\Projects\File-Space\FileSpace> $appPid = (adb -s $target shell pidof -s com.phyluke.filespace).Trim()
+PS M:\Projects\File-Space\FileSpace> if (-not $appPid) { throw 'com.phyluke.filespace is not running.' }
+PS M:\Projects\File-Space\FileSpace>
+PS M:\Projects\File-Space\FileSpace> adb -s $target logcat -c
+PS M:\Projects\File-Space\FileSpace> Write-Host "Capturing PID $appPid to $logFile (run SFTP -> Local + screen-off, then Ctrl+C)..."
+Capturing PID 12203 to M:\Projects\File-Space\FileSpace\filespace_sftp_to_local_20261223_080037.txt (run SFTP -> Local + screen-off, then Ctrl+C)...
+PS M:\Projects\File-Space\FileSpace> adb -s $target logcat --pid=$appPid -v threadtime | Tee-Object -FilePath $logFile
+--------- beginning of main
+12-23 08:00:40.313 12203 12203 I Choreographer: Skipped 80 frames!  The application may be doing too much work on its main thread.
+12-23 08:00:40.315 12203 12203 D SurfaceView: UPDATE Surface(name=60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#6199)/@0xf4a8c93, mIsProjectionMode = false
+12-23 08:00:40.326 12203 12203 D BLASTBufferQueue: [60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#1](f:0,a:0) destructor()
+12-23 08:00:40.326 12203 12203 D BufferQueueConsumer: [60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#1(BLAST Consumer)1](id:2fab00000001,api:0,p:-1,c:12203) disconnect: caller 12203
+--------- beginning of system
+12-23 08:00:40.326 12203 12203 D ViewRootImplStubImpl: onSurfaceViewDetached:
+12-23 08:00:40.326 12203 12203 D ViewRootImplStubImpl: , vri:android.view.ViewRootImpl@24cbb59, com.phyluke.filespace/com.phyluke.filespace.MainActivity
+12-23 08:00:40.326 12203 12203 D ViewRootImplStubImpl: , vri size:1220x2712
+12-23 08:00:40.326 12203 12203 D ViewRootImplStubImpl: , surfaceView:io.flutter.embedding.android.FlutterSurfaceView{60943a0 V.E...... ......ID 0,0-1220,2712}, SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]
+12-23 08:00:40.326 12203 12203 D ViewRootImplStubImpl: , surfaceView size:1220x2712
+12-23 08:00:40.326 12203 12203 D ViewRootImplStubImpl: , surfaceControl:Surface(name=60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity](BLAST)#6200)/@0xb97131e
+12-23 08:00:40.333 12203 12203 I flutter : media_kit: NativeReferenceHolder: Allocated -5476376667701855632
+12-23 08:00:40.342 12203 12203 I NativeTurboSchedManager: Load libmiui_runtime
+12-23 08:00:40.343 12203 12203 E TurboSchedMonitor: failed to find setSchedAffinity method com.phyluke.filespace
+12-23 08:00:40.346 12203 12203 E TurboSchedMonitor: failed to find setSchedAffinity method com.phyluke.filespace
+12-23 08:00:40.393 12203 12203 I System.out: flutterEngine warmed up
+12-23 08:00:40.395 12203 12203 D WindowLayoutComponentImpl: Register WindowLayoutInfoListener on Context=com.phyluke.filespace.MainActivity@4bd8b4b, of which baseContext=android.app.ContextImpl@a308094
+12-23 08:00:40.397 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.397 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.397 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.397 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.397 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.397 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.402 12203 17198 D BLASTBufferQueue: [VRI[MainActivity]#0](f:0,a:0) destructor()
+12-23 08:00:40.402 12203 17198 D BufferQueueConsumer: [VRI[MainActivity]#0(BLAST Consumer)0](id:2fab00000000,api:0,p:-1,c:12203) disconnect: caller 12203
+12-23 08:00:40.402 12203 17198 W yluke.filespace: Binder 0xb400006df14db360 destroyed after setInheritRt before being parceled.
+12-23 08:00:40.406 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.406 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.406 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.406 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:00:40.411 12203 12203 D FlutterJNI: Sending viewport metrics to the engine.
+12-23 08:00:40.414 12203 12203 D AudioManager: getMode: mode=0, callApp=com.phyluke.filespace
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage: EncryptedSharedPreferences initialization failed. Falling back to custom ciphers.
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage: java.lang.SecurityException: Could not decrypt key. decryption failed
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.crypto.EncryptedSharedPreferences.decryptKey(EncryptedSharedPreferences.java:561)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.crypto.EncryptedSharedPreferences.getAll(EncryptedSharedPreferences.java:378)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.hasDataInEncryptedSharedPreferences(FlutterSecureStorage.java:1380)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.continueInitialize(FlutterSecureStorage.java:193)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.-$$Nest$mcontinueInitialize(FlutterSecureStorage.java:0)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage$1.onSuccess(FlutterSecureStorage.java:161)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage$1.onSuccess(FlutterSecureStorage.java:158)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.recoverBiometricNamespaceKeyIfNeeded(FlutterSecureStorage.java:303)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStorage.initialize(FlutterSecureStorage.java:158)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.FlutterSecureStoragePlugin$MethodRunner.run(FlutterSecureStoragePlugin.java:173)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at android.os.Handler.handleCallback(Handler.java:1029)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at android.os.Handler.dispatchMessage(Handler.java:107)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at android.os.Looper.loopOnce(Looper.java:274)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at android.os.Looper.loop(Looper.java:369)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at android.os.HandlerThread.run(HandlerThread.java:85)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage: Caused by: java.security.GeneralSecurityException: decryption failed
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.google.crypto.tink.daead.internal.WrappedDeterministicAead$WrappedDeterministicAeadImpl.decryptDeterministically(WrappedDeterministicAead.java:104)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  at com.it_nomads.fluttersecurestorage.crypto.EncryptedSharedPreferences.decryptKey(EncryptedSharedPreferences.java:552)
+12-23 08:00:42.944 12203 17259 E FlutterSecureStorage:  ... 14 more
+12-23 08:00:44.657 12203 17373 D ProfileInstaller: Installing profile for com.phyluke.filespace
+12-23 08:00:47.818 12203 17144 D ActivityThread: invoke error.
+12-23 08:01:26.107 12203 12203 I VRI[MainActivity]: DisplayState - old: 1, new: 2
+12-23 08:01:26.111 12203 17184 I yluke.filespace: Waiting for a blocking GC ProfileSaver
+12-23 08:01:26.184 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.184 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.184 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.184 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.188 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.188 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.188 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.188 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.188 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.188 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:26.190 12203 12203 D FlutterJNI: Sending viewport metrics to the engine.
+12-23 08:01:26.202 12203 17139 I yluke.filespace: Background concurrent mark compact GC freed 29MB AllocSpace bytes, 25(708KB) LOS objects, 86% free, 3839KB/27MB, paused 468us,8.632ms total 100.365ms
+12-23 08:01:26.204 12203 17184 I yluke.filespace: WaitForGcToComplete blocked ProfileSaver on Background for 92.838ms
+12-23 08:01:27.607 12203 12203 I ForceDarkHelperStubImpl: setViewRootImplForceDark: false for com.phyluke.filespace.MainActivity@4bd8b4b, reason: AppDarkModeEnable
+12-23 08:01:27.636 12203 12203 D Activity: Activity = ActivityInfo{be5cf09 com.phyluke.filespace.MainActivity}, Resume onConfigurationChanged = {0.9 405mcc854mnc [en_IN] ldltr sw375dp w375dp h834dp 520dpi nrml long hdr widecg port uimode=12 night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1220, 2712) mAppBounds=Rect(0, 0 - 1220, 2712) mMaxBounds=Rect(0, 0 - 1220, 2712) mDisplayRotation=ROTATION_0 mWindowingMode=fullscreen mActivityType=standard mAlwaysOnTop=undefined mRotation=ROTATION_0 mInSplitScreen=false letterBoxed=false foScaled=false isSpecificEmbedded=false embeddingScale=1.0} s.2 fontWeightAdjustment=0/d/0 themeChanged=0 themeChangedFlags=0 display=0 extraData = Bundle[{}] screenType=0/0}
+12-23 08:01:27.685 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:27.685 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:27.685 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:27.685 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:27.714 12203 12203 D BufferQueueConsumer: [](id:2fab00000002,api:0,p:-1,c:12203) connect: controlledByApp=false
+12-23 08:01:27.716 12203 12203 D BLASTBufferQueue: [VRI[MainActivity]#2](f:0,a:0) constructor()
+12-23 08:01:27.716 12203 12203 D BLASTBufferQueue: [VRI[MainActivity]#2](f:0,a:0) update width=1220 height=2712 format=-3 mTransformHint=0
+12-23 08:01:27.756 12203 12203 D ViewRootImplStubImpl: onSurfaceViewAttached:
+12-23 08:01:27.756 12203 12203 D ViewRootImplStubImpl: , vri:android.view.ViewRootImpl@24cbb59, com.phyluke.filespace/com.phyluke.filespace.MainActivity
+12-23 08:01:27.756 12203 12203 D ViewRootImplStubImpl: , vri size:1220x2712
+12-23 08:01:27.756 12203 12203 D ViewRootImplStubImpl: , surfaceView:io.flutter.embedding.android.FlutterSurfaceView{60943a0 V.E...... ......ID 0,0-1220,2712}, SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]
+12-23 08:01:27.756 12203 12203 D ViewRootImplStubImpl: , surfaceView size:1220x2712
+12-23 08:01:27.756 12203 12203 D ViewRootImplStubImpl: , surfaceControl:Surface(name=60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity](BLAST)#6219)/@0xa2ad6d9
+12-23 08:01:27.757 12203 12203 D BufferQueueConsumer: [](id:2fab00000003,api:0,p:-1,c:12203) connect: controlledByApp=false
+12-23 08:01:27.758 12203 12203 D BLASTBufferQueue: [60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#3](f:0,a:0) constructor()
+12-23 08:01:27.758 12203 12203 D BLASTBufferQueue: [60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#3](f:0,a:0) update width=1220 height=2712 format=4 mTransformHint=0
+12-23 08:01:27.765 12203 17243 W yluke.filespace: Binder 0xb400006df14db240 destroyed after setInheritRt before being parceled.
+12-23 08:01:27.896 12203 12203 D SurfaceView: UPDATE Surface(name=60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#6218)/@0xbfebf7f, mIsProjectionMode = false
+12-23 08:01:28.054 12203 17243 I GrallocExtra: gralloc_extra_query:is_SW3D 0
+12-23 08:01:28.054 12203 17243 I GrallocExtra: gralloc_extra_query:is_SW3D 0
+12-23 08:01:28.054 12203 17243 W libc    : Access denied finding property "ro.vendor.display.iris_x7.support"
+12-23 08:01:28.054 12203 17243 D BLASTBufferQueue: [60943a0 SurfaceView[com.phyluke.filespace/com.phyluke.filespace.MainActivity]#3](f:0,a:1) acquireNextBufferLocked size=1220x2712 mFrameNumber=1 applyTransaction=true mTimestamp=61161125231952(auto) mPendingTransactions.size=0 graphicBufferId=52411485913114 transform=0
+12-23 08:01:28.067 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.067 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.067 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.067 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.077 12203 12203 D VRI[MainActivity]: vri.Setup new sync=wmsSync-VRI[MainActivity]#2
+12-23 08:01:28.095 12203 17198 I SKIA    : CreateGraphicsPipeline pipeline cache hit. elpased time: 1.93 ms.
+12-23 08:01:28.096 12203 17198 D BLASTBufferQueue: [VRI[MainActivity]#2](f:0,a:1) acquireNextBufferLocked size=1220x2712 mFrameNumber=1 applyTransaction=true mTimestamp=61161167576337(auto) mPendingTransactions.size=0 graphicBufferId=52411485913120 transform=0
+12-23 08:01:28.098 12203 12203 D VRI[MainActivity]: vri.reportDrawFinished 0 0 Rect(0, 0 - 1220, 2712)
+12-23 08:01:28.124 12203 12203 I HandWritingStubImpl: refreshLastKeyboardType: 1
+12-23 08:01:28.126 12203 12203 I HandWritingStubImpl: getCurrentKeyboardType: 1
+12-23 08:01:28.140 12203 12203 D InsetsController: hide(ime(), fromIme=false)
+12-23 08:01:28.140 12203 12203 I ImeTracker: com.phyluke.filespace:2edb8179: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-23 08:01:28.165 12203 12203 I HandWritingStubImpl: getCurrentKeyboardType: 1
+12-23 08:01:28.191 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.191 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.191 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:28.191 12203 12203 W InsetsSource: Has no intersection or mTmpFrame.height(), return Insets.NONE mTmpFrame.height() =0 hasIntersection =false
+12-23 08:01:29.810 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61162700, downTime=61162700, phoneEventTime=1797993089629 } moveCount:0
+12-23 08:01:29.814 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:29.820 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61162793, downTime=61162700, phoneEventTime=1797993089722 } moveCount:0
+12-23 08:01:30.505 12203 12203 I flutter : FileSpace: RedRoot returned invalid capacity (total=0, free=0).
+12-23 08:01:30.822 12203 18114 I PowerHalMgrImpl: hdl:5151, pid:12203
+12-23 08:01:31.600 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61164669, downTime=61164669, phoneEventTime=1797993091598 } moveCount:0
+12-23 08:01:31.601 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:31.683 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61164753, downTime=61164669, phoneEventTime=1797993091682 } moveCount:0
+12-23 08:01:32.617 12203 18114 I PowerHalMgrImpl: hdl:5153, pid:12203
+12-23 08:01:38.230 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61171299, downTime=61171299, phoneEventTime=1797993098228 } moveCount:0
+12-23 08:01:38.230 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:38.278 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61171348, downTime=61171299, phoneEventTime=1797993098277 } moveCount:0
+12-23 08:01:38.317 12203 17243 E yluke.filespace: FrameInsert open fail: No such file or directory
+12-23 08:01:38.374 12203 17243 E LB      : fail to open file: No such file or directory
+12-23 08:01:38.372 12203 12203 W 1.raster: type=1400 audit(0.0:30931): avc:  denied  { getattr } for  path="/sys/module/metis/parameters/minor_window_app" dev="sysfs" ino=136098 scontext=u:r:untrusted_app:s0:c205,c257,c512,c768 tcontext=u:object_r:sysfs_migt:s0 tclass=file permissive=0 app=com.phyluke.filespace
+12-23 08:01:39.247 12203 18114 I PowerHalMgrImpl: hdl:5155, pid:12203
+12-23 08:01:39.562 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61172630, downTime=61172630, phoneEventTime=1797993099559 } moveCount:0
+12-23 08:01:39.562 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:39.644 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61172700, downTime=61172630, phoneEventTime=1797993099629 } moveCount:1
+12-23 08:01:40.566 12203 18114 I PowerHalMgrImpl: hdl:5160, pid:12203
+12-23 08:01:41.247 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61174314, downTime=61174314, phoneEventTime=1797993101243 } moveCount:0
+12-23 08:01:41.248 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:41.295 12203 18113 I PowerHalWrapper: PowerHalWrapper.getInstance
+12-23 08:01:41.299 12203 18113 E yluke.filespace: legacy_receive_flag: 1
+12-23 08:01:41.299 12203 18113 D yluke.filespace: /proc/perfmgr_sbe/sbe_ioctl not exists: No such file or directory
+12-23 08:01:41.316 12203 18113 I PowerHalMgrImpl: hdl:5164, pid:12203
+12-23 08:01:41.341 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61174405, downTime=61174314, phoneEventTime=1797993101334 } moveCount:6
+12-23 08:01:41.342 12203 12203 I ScrollIdentify: on fling
+12-23 08:01:41.353 12203 12203 I PowerHalWrapper: PowerHalWrapper.getInstance
+12-23 08:01:42.253 12203 18114 I PowerHalMgrImpl: hdl:5169, pid:12203
+12-23 08:01:42.813 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61175882, downTime=61175882, phoneEventTime=1797993102811 } moveCount:0
+12-23 08:01:42.813 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:42.868 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61175937, downTime=61175882, phoneEventTime=1797993102866 } moveCount:0
+12-23 08:01:43.816 12203 18114 I PowerHalMgrImpl: hdl:5171, pid:12203
+12-23 08:01:44.711 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61177778, downTime=61177778, phoneEventTime=1797993104707 } moveCount:0
+12-23 08:01:44.711 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:44.775 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61177841, downTime=61177778, phoneEventTime=1797993104770 } moveCount:1
+12-23 08:01:45.707 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61178775, downTime=61178775, phoneEventTime=1797993105704 } moveCount:0
+12-23 08:01:45.707 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:45.770 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61178838, downTime=61178775, phoneEventTime=1797993105767 } moveCount:0
+12-23 08:01:46.107 12203 12203 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-23 08:01:46.712 12203 18114 I PowerHalMgrImpl: hdl:5174, pid:12203
+12-23 08:01:47.533 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61180599, downTime=61180599, phoneEventTime=1797993107528 } moveCount:0
+12-23 08:01:47.533 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:47.591 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61180660, downTime=61180599, phoneEventTime=1797993107589 } moveCount:0
+12-23 08:01:47.602 12203 12203 I flutter : FileSpace: RedRoot returned invalid capacity (total=0, free=0).
+12-23 08:01:48.447 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61181515, downTime=61181515, phoneEventTime=1797993108444 } moveCount:0
+12-23 08:01:48.448 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:48.494 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61181563, downTime=61181515, phoneEventTime=1797993108492 } moveCount:0
+12-23 08:01:49.452 12203 18114 I PowerHalMgrImpl: hdl:5180, pid:12203
+12-23 08:01:50.078 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61183145, downTime=61183145, phoneEventTime=1797993110074 } moveCount:0
+12-23 08:01:50.079 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:50.117 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61183185, downTime=61183145, phoneEventTime=1797993110114 } moveCount:0
+12-23 08:01:51.083 12203 18114 I PowerHalMgrImpl: hdl:5182, pid:12203
+12-23 08:01:51.502 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61184568, downTime=61184568, phoneEventTime=1797993111497 } moveCount:0
+12-23 08:01:51.503 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:51.565 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61184631, downTime=61184568, phoneEventTime=1797993111560 } moveCount:0
+12-23 08:01:52.508 12203 18114 I PowerHalMgrImpl: hdl:5184, pid:12203
+12-23 08:01:52.848 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_DOWN, id[0]=0, pointerCount=1, eventTime=61185915, downTime=61185915, phoneEventTime=1797993112844 } moveCount:0
+12-23 08:01:52.849 12203 12203 D VRI[MainActivity]: getMiuiFreeformStackInfo mTmpFrames.miuiFreeFormStackInfo: null
+12-23 08:01:52.933 12203 12203 I MIUIInput: [MotionEvent] ViewRootImpl windowName 'com.phyluke.filespace/com.phyluke.filespace.MainActivity', { action=ACTION_UP, id[0]=0, pointerCount=1, eventTime=61186000, downTime=61185915, phoneEventTime=1797993112929 } moveCount:1
+12-23 08:01:52.960 12203 12203 E NativeTurboSchedManagerJni: ioctl 8 failed!
+12-23 08:01:52.961 12203 12203 E TurboSchedMonitor: failed to find setSchedAffinity method com.phyluke.filespace
+12-23 08:01:52.961 12203 12203 E TurboSchedMonitor: failed to find setSchedAffinity method com.phyluke.filespace
+12-23 08:01:52.961 12203 12203 E NativeTurboSchedManagerJni: ioctl 9 failed!
+12-23 08:01:53.145 12203 12203 W EpFrameworkFactory: activated: false jar exist: false
+12-23 08:01:53.852 12203 18114 I PowerHalMgrImpl: hdl:5186, pid:12203
+12-23 08:02:10.013 12203 17135 I yluke.filespace: Thread[2,tid=17135,WaitingInMainSignalCatcherLoop,Thread*=0xb400006e914cead0,peer=0x2000bc0,"Signal Catcher"]: reacting to signal 3
+12-23 08:02:10.013 12203 17150 W MIUIScout ANR: AnrScout only want msg within 20s, so stop here
+12-23 08:02:10.013 12203 17135 I yluke.filespace:
+12-23 08:02:10.045 12203 17150 D MIUIScout ANR: get period history msg: (Current message:null)
+12-23 08:02:10.045 12203 17150 D MIUIScout ANR: get period history msg:messages for the same target android.app.ActivityThread$H execute time>50ms (count=5 totalwalltime=70ms h=android.app.ActivityThread$H whatORcallback=115)
+12-23 08:02:10.045 12203 17150 D MIUIScout ANR: get period history msg:execute time>50ms (msgIndex=20seq=185 plan=08:01:52.968 late=113ms wall=56ms h=android.app.ActivityThread$H w=115)
+12-23 08:02:10.045 12203 17150 D MIUIScout ANR: get period history msg:In recent 20s, total historyMsgCount=30
+12-23 08:02:10.046 12203 17150 W MIUIScout ANR: AnrScout only want msg within 20s, so stop here
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: Print Message Id: 0 MessageInfo: { when=-14s114ms what=39 target=android.view.ViewRootImpl$ViewRootHandler }
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: Print Message Id: 1 MessageInfo: { when=-13s791ms callback=io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0 target=android.os.Handler }
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: Print Message Id: 2 MessageInfo: { when=-7s56ms callback=io.flutter.embedding.engine.dart.DartMessenger$$ExternalSyntheticLambda0 target=android.os.Handler }
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: Print Message Id: 3 MessageInfo: { when=-5s132ms what=31 arg1=3 target=android.view.ViewRootImpl$ViewRootHandler }
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: Print Message Id: 4 MessageInfo: { when=-5s69ms what=159 obj=ClientTransaction{
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR:   transactionItems=[
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR:     WindowStateInsetsControlChangeItem{mWindow=android.view.ViewRootImpl$W@963944d}
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR:   ]
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: } target=android.app.ActivityThread$H }
+12-23 08:02:10.048 12203 17150 W MIUIScout ANR: (Print messages: 5, polling=false, quitting=false)
+12-23 08:02:10.438 12203 17135 I libc    : tombstoned_notify_completion, socket: 246
+12-23 08:02:10.438 12203 17135 I yluke.filespace: Wrote stack traces to tombstoned
+PS M:\Projects\File-Space\FileSpace>

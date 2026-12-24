@@ -1,14 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
+
+// Ported from Material Files project — Copyright (c) 2021 Hai Zhang <dreaming.in.code.zh@gmail.com> All Rights Reserved.
+// GPL-3.0 license: https://opensource.org/licenses/GPL-3.0
+
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 import '../models/remote_entry.dart';
 import 'storage_provider.dart';
+import 'tls_certificate.dart';
 
-class SftpStorageProvider implements StorageProvider {
+class SftpStorageProvider extends StorageProvider {
   @override
   final String id;
 
@@ -26,6 +31,7 @@ class SftpStorageProvider implements StorageProvider {
 
   SSHClient? _client;
   SftpClient? _sftp;
+  Future<void>? _connectFuture;
 
   SftpStorageProvider({
     required this.id,
@@ -56,47 +62,77 @@ class SftpStorageProvider implements StorageProvider {
 
   @override
   Future<void> connect() async {
-    if (_sftp != null) return;
+    if (_sftp != null) {
+      debugPrint('[PERF] SFTP connect: already connected, returning immediately');
+      return;
+    }
+    if (_connectFuture != null) {
+      debugPrint('[PERF] SFTP connect: waiting for existing connection future');
+      return _connectFuture!;
+    }
+    final stopwatch = Stopwatch()..start();
+    debugPrint('[PERF] SFTP connect: starting new connection');
+    _connectFuture = _connectInternal();
+    try {
+      await _connectFuture;
+      debugPrint('[PERF] SFTP connect: completed in ${stopwatch.elapsedMilliseconds}ms');
+    } finally {
+      _connectFuture = null;
+    }
+  }
+
+  Future<void> _connectInternal() async {
+    final stopwatch = Stopwatch()..start();
     final socket = await SSHSocket.connect(host, port);
+    debugPrint('[PERF] SFTP _connectInternal: SSHSocket.connect took ${stopwatch.elapsedMilliseconds}ms');
     final identities = privateKeyPem != null && privateKeyPem!.isNotEmpty
         ? SSHKeyPair.fromPem(privateKeyPem!, privateKeyPassphrase)
         : null;
 
     String? receivedFingerprint;
+    String? receivedKeyType;
     final client = SSHClient(
       socket,
       username: username,
       identities: identities,
       onPasswordRequest: () => password,
       onVerifyHostKey: (type, fingerprint) {
+        receivedKeyType = type;
         receivedFingerprint = utf8.decode(fingerprint);
-        return knownHostFingerprint != null &&
-            receivedFingerprint == knownHostFingerprint;
+        final expected = normalizeFingerprint(knownHostFingerprint);
+        final actual = normalizeFingerprint(receivedFingerprint);
+        return expected.isNotEmpty && actual == expected;
       },
     );
 
     try {
       await client.authenticated;
+      debugPrint('[PERF] SFTP _connectInternal: client.authenticated took ${stopwatch.elapsedMilliseconds}ms');
     } catch (error) {
       client.close();
       if (receivedFingerprint != null &&
           receivedFingerprint != knownHostFingerprint) {
-        throw SftpHostKeyException(receivedFingerprint!, knownHostFingerprint);
+        throw SftpHostKeyException(
+          receivedKeyType ?? 'SSH host key',
+          receivedFingerprint!,
+          knownHostFingerprint,
+        );
       }
       rethrow;
     }
     final sftp = await client.sftp();
+    debugPrint('[PERF] SFTP _connectInternal: client.sftp() took ${stopwatch.elapsedMilliseconds}ms');
     _client = client;
     _sftp = sftp;
   }
 
   @override
   Future<void> disconnect() async {
-    _sftp?.close();
+    final sftp = _sftp;
+    final client = _client;
     _sftp = null;
-    _client?.close();
-    await _client?.done;
     _client = null;
+    try { sftp?.close(); } catch (_) {} try { client?.close(); await client?.done; } catch (_) {}
   }
 
   @override
@@ -174,17 +210,47 @@ class SftpStorageProvider implements StorageProvider {
 
   @override
   Stream<List<int>> openRead(String path) async* {
+    final stopwatch = Stopwatch()..start();
     final file = await _activeSftp.open(
       _resolvePath(path),
       mode: SftpFileOpenMode.read,
     );
+    debugPrint('[PERF] SFTP openRead: _activeSftp.open took ${stopwatch.elapsedMilliseconds}ms');
     try {
-      await for (final chunk in file.read()) {
+      // Use 64 KB chunks. Length is left null so dartssh2 performs a single
+      // internal stat (no extra round-trip beyond what read() already needs).
+      await for (final chunk in file.read(chunkSize: 65536)) {
         yield chunk;
       }
     } finally {
       await file.close();
     }
+    debugPrint('[PERF] SFTP openRead: complete stream in ${stopwatch.elapsedMilliseconds}ms');
+  }
+
+  @override
+  bool get supportsRangeRead => true;
+
+  @override
+  Stream<List<int>> readRange(String path, int start, int length) async* {
+    if (start < 0 || length < 0) {
+      throw RangeError('Range start and length must be non-negative.');
+    }
+    if (length == 0) return;
+    final stopwatch = Stopwatch()..start();
+    final file = await _activeSftp.open(
+      _resolvePath(path),
+      mode: SftpFileOpenMode.read,
+    );
+    debugPrint('[PERF] SFTP readRange: _activeSftp.open took ${stopwatch.elapsedMilliseconds}ms');
+    try {
+      await for (final chunk in file.read(length: length, offset: start)) {
+        yield chunk;
+      }
+    } finally {
+      await file.close();
+    }
+    debugPrint('[PERF] SFTP readRange: complete stream in ${stopwatch.elapsedMilliseconds}ms');
   }
 
   @override
@@ -193,6 +259,8 @@ class SftpStorageProvider implements StorageProvider {
     Stream<List<int>> data, {
     int? length,
   }) async {
+    final stopwatch = Stopwatch()..start();
+    debugPrint('[PERF] SFTP writeStream: starting _activeSftp.open');
     final file = await _activeSftp.open(
       _resolvePath(path),
       mode:
@@ -200,9 +268,12 @@ class SftpStorageProvider implements StorageProvider {
           SftpFileOpenMode.write |
           SftpFileOpenMode.truncate,
     );
+    debugPrint('[PERF] SFTP writeStream: _activeSftp.open took ${stopwatch.elapsedMilliseconds}ms');
     try {
-      final uintStream = data.map((chunk) => Uint8List.fromList(chunk));
+      final uintStream = data.map((chunk) => chunk is Uint8List ? chunk : Uint8List.fromList(chunk));
+      debugPrint('[PERF] SFTP writeStream: starting file.write');
       await file.write(uintStream).done;
+      debugPrint('[PERF] SFTP writeStream: file.write completed in ${stopwatch.elapsedMilliseconds}ms');
     } finally {
       await file.close();
     }
@@ -210,10 +281,15 @@ class SftpStorageProvider implements StorageProvider {
 }
 
 class SftpHostKeyException implements Exception {
+  final String keyType;
   final String receivedFingerprint;
   final String? expectedFingerprint;
 
-  const SftpHostKeyException(this.receivedFingerprint, this.expectedFingerprint);
+  const SftpHostKeyException(
+    this.keyType,
+    this.receivedFingerprint,
+    this.expectedFingerprint,
+  );
 
   @override
   String toString() => expectedFingerprint == null

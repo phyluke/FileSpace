@@ -8,7 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../models/remote_entry.dart';
 import 'storage_provider.dart';
 
-class AndroidSafStorageProvider implements StorageProvider {
+class AndroidSafStorageProvider extends StorageProvider {
   static const MethodChannel _channel = MethodChannel(
     'filespace/cloud_documents',
   );
@@ -38,11 +38,15 @@ class AndroidSafStorageProvider implements StorageProvider {
   }
 
   Future<void> releasePersistablePermission() async {
-    await _channel.invokeMethod<void>('releaseCloudFolder', {'treeUri': treeUri});
+    await _channel.invokeMethod<void>('releaseCloudFolder', {
+      'treeUri': treeUri,
+    });
   }
 
   String _documentId(String path) {
-    final normalized = path.replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
+    final normalized = path
+        .replaceAll('\\', '/')
+        .replaceAll(RegExp(r'^/+|/+$'), '');
     if (normalized.isEmpty) return rootDocumentId;
     final encodedId = normalized.split('/').last;
     try {
@@ -76,7 +80,9 @@ class AndroidSafStorageProvider implements StorageProvider {
 
   @override
   Future<StorageSpace> getFreeSpace() async {
-    final result = await _call('getCloudSpace', {'rootDocumentId': rootDocumentId});
+    final result = await _call('getCloudSpace', {
+      'rootDocumentId': rootDocumentId,
+    });
     return StorageSpace(
       totalBytes: (result['totalBytes'] as num?)?.toInt() ?? 0,
       freeBytes: (result['freeBytes'] as num?)?.toInt() ?? 0,
@@ -86,7 +92,9 @@ class AndroidSafStorageProvider implements StorageProvider {
   @override
   Future<List<RemoteEntry>> listDirectory(String path) async {
     final documentId = _documentId(path);
-    final result = await _call('listCloudDocuments', {'documentId': documentId});
+    final result = await _call('listCloudDocuments', {
+      'documentId': documentId,
+    });
     final entries = result['entries'] as List<dynamic>? ?? const [];
     final parentPath = path == '/' ? '/' : path.replaceAll(RegExp(r'/+$'), '');
     return entries.map((value) {
@@ -137,6 +145,9 @@ class AndroidSafStorageProvider implements StorageProvider {
   }
 
   @override
+  bool get supportsPathMove => false;
+
+  @override
   Stream<List<int>> openRead(String path) async* {
     final result = await _call('copyCloudDocumentToCache', {
       'documentId': _documentId(path),
@@ -146,7 +157,15 @@ class AndroidSafStorageProvider implements StorageProvider {
     try {
       yield* cachedFile.openRead();
     } finally {
-      if (await cachedFile.exists()) await cachedFile.delete();
+      await _removeTemporaryFile(cachedFile);
+    }
+  }
+
+  Future<void> _removeTemporaryFile(File file) async {
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // Android may already have reclaimed the cached file.
     }
   }
 
@@ -157,25 +176,26 @@ class AndroidSafStorageProvider implements StorageProvider {
     int? length,
   }) async {
     final tempDirectory = await getTemporaryDirectory();
-    final tempFile = File(p.join(
-      tempDirectory.path,
-      'filespace-cloud-write-${DateTime.now().microsecondsSinceEpoch}',
-    ));
-    final sink = tempFile.openWrite();
+    final tempFile = File(
+      p.join(
+        tempDirectory.path,
+        'filespace-cloud-write-${DateTime.now().microsecondsSinceEpoch}',
+      ),
+    );
     try {
-      await sink.addStream(data);
-      await sink.flush();
-    } finally {
-      await sink.close();
-    }
-    try {
+      final sink = tempFile.openWrite();
+      try {
+        await sink.addStream(data);
+      } finally {
+        await sink.close();
+      }
       await _call('writeCloudDocument', {
         'parentDocumentId': _documentId(p.posix.dirname(path)),
         'name': p.posix.basename(path),
         'sourcePath': tempFile.path,
       });
     } finally {
-      if (await tempFile.exists()) await tempFile.delete();
+      await _removeTemporaryFile(tempFile);
     }
   }
 }

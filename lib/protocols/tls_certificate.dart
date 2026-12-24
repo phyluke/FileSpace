@@ -45,3 +45,14 @@ class TlsCertificateTrustException implements Exception {
   @override
   String toString() => 'TLS_CERTIFICATE_UNTRUSTED $fingerprint';
 }
+
+String normalizeFingerprint(String? value) {
+  if (value == null) return '';
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return '';
+  final lower = trimmed.toLowerCase();
+  if (lower.startsWith('sha256:')) {
+    return 'SHA256:${trimmed.substring(7).trim()}';
+  }
+  return trimmed;
+}
